@@ -1,18 +1,18 @@
 {
 "sport": "NHL",
-"generated_at": "2026-11-29 09:10",
-"card_info": {"sport":"NHL","name":"NHL","label":"Sun Nov 29","title":"NHL Bet Card \u2014 Sunday, November 29, 2026","generated":"Nov 29, 9:10 AM","n_bets":1,"units":1,"n_top":0,"empty":"","source":"NHL workbook - Bets_Ledger (Mode = BET) and Bet_Card"},
-"cards": [{"sport":"NHL","n":1,"kickoff":"","game":"VAN @ BOS","market":"SOG","pick":"Morgan Geekie (BOS) Under 2.5 \u00B7 proj 2.1","line":"","price":"-125","units":1,"model_prob":0.5955,"market_prob":0.5,"edge":0.0955,"limit":"","tag":"BET","top":"","soft":"Y"}],
-"parlays": [{"sport":"NHL","n":1,"market":"ML","leg":"VAN@BOS BOS moneyline","game":"","price":"-325","model_prob":0.7348,"hit_rate":"84% of 31"},
-{"sport":"NHL","n":2,"market":"ML","leg":"MIN@CHI MIN moneyline","game":"","price":"-250","model_prob":0.6847,"hit_rate":"75% of 69"},
-{"sport":"NHL","n":3,"market":"PTS","leg":"VAN@BOS Zeev Buium (VAN) Under 0.5 proj 0.4","game":"","price":"-230","model_prob":0.6752,"hit_rate":"69% of 1556"},
-{"sport":"NHL","n":4,"market":"PTS","leg":"VAN@BOS Pavel Zacha (BOS) Over 0.5 proj 1.1","game":"","price":"-220","model_prob":0.6469,"hit_rate":"66% of 679"},
-{"sport":"NHL","n":5,"market":"PTS","leg":"MIN@CHI Ryan Donato (CHI) Under 0.5 proj 0.3","game":"","price":"-190","model_prob":0.6465,"hit_rate":"65% of 2067"},
-{"sport":"NHL","n":6,"market":"PTS","leg":"VAN@BOS JJ Peterka (BOS) Over 0.5 proj 0.8","game":"","price":"-210","model_prob":0.6365,"hit_rate":"65% of 820"},
-{"sport":"NHL","n":7,"market":"PTS","leg":"VAN@BOS Morgan Geekie (BOS) Over 0.5 proj 0.9","game":"","price":"-210","model_prob":0.6324,"hit_rate":"65% of 885"},
-{"sport":"NHL","n":8,"market":"PTS","leg":"MIN@CHI Ryan Greene (CHI) Under 0.5 proj 0.3","game":"","price":"-210","model_prob":0.6338,"hit_rate":"63% of 2267"},
-{"sport":"NHL","n":9,"market":"SOG","leg":"VAN@BOS James Hagens (BOS) Under 2.5 proj 1.8","game":"","price":"-170","model_prob":0.644,"hit_rate":"63% of 996"},
-{"sport":"NHL","n":10,"market":"PTS","leg":"MIN@CHI Joel Eriksson Ek (MIN) Over 0.5 proj 0.9","game":"","price":"-220","model_prob":0.6204,"hit_rate":"63% of 1060"}],
+"generated_at": "2026-11-29 12:32",
+"card_info": {"sport":"NHL","name":"NHL","label":"Sun Nov 29","title":"NHL Bet Card \u2014 Sunday, November 29, 2026","generated":"Nov 29, 12:32 PM","n_bets":1,"units":1,"n_top":0,"empty":"","source":"NHL workbook - Bets_Ledger (Mode = BET) and Bet_Card"},
+"cards": [{"sport":"NHL","n":1,"kickoff":"","game":"VAN @ BOS","market":"SOG","pick":"Morgan Geekie (BOS) Under 2.5 \u00B7 proj 2.1 (given 9:10 AM, no longer a bet)","line":"","price":"-125","units":1,"model_prob":0.5955,"market_prob":0.5,"edge":0.0955,"limit":"","tag":"LOCKED BET","top":"","soft":"Y"}],
+"parlays": [{"sport":"NHL","n":1,"market":"ML","leg":"VAN@BOS BOS moneyline","game":"","price":"-350","model_prob":0.7354,"hit_rate":"84% of 31"},
+{"sport":"NHL","n":2,"market":"ML","leg":"MIN@CHI MIN moneyline","game":"","price":"-240","model_prob":0.6823,"hit_rate":"75% of 69"},
+{"sport":"NHL","n":3,"market":"PTS","leg":"VAN@BOS Zeev Buium (VAN) Under 0.5 proj 0.4","game":"","price":"-250","model_prob":0.6806,"hit_rate":"69% of 1470"},
+{"sport":"NHL","n":4,"market":"PTS","leg":"VAN@BOS Pavel Zacha (BOS) Over 0.5 proj 1.1","game":"","price":"-210","model_prob":0.6857,"hit_rate":"66% of 226"},
+{"sport":"NHL","n":5,"market":"PTS","leg":"MIN@CHI Ryan Donato (CHI) Under 0.5 proj 0.3","game":"","price":"-210","model_prob":0.6331,"hit_rate":"63% of 2274"},
+{"sport":"NHL","n":6,"market":"PTS","leg":"MIN@CHI Ryan Greene (CHI) Under 0.5 proj 0.3","game":"","price":"-210","model_prob":0.6338,"hit_rate":"63% of 2267"},
+{"sport":"NHL","n":7,"market":"PTS","leg":"MIN@CHI Joel Eriksson Ek (MIN) Over 0.5 proj 0.9","game":"","price":"-230","model_prob":0.6276,"hit_rate":"64% of 956"},
+{"sport":"NHL","n":8,"market":"PTS","leg":"VAN@BOS JJ Peterka (BOS) Over 0.5 proj 0.8","game":"","price":"-200","model_prob":0.6268,"hit_rate":"63% of 969"},
+{"sport":"NHL","n":9,"market":"PTS","leg":"VAN@BOS Morgan Geekie (BOS) Over 0.5 proj 0.9","game":"","price":"-210","model_prob":0.6266,"hit_rate":"63% of 968"},
+{"sport":"NHL","n":10,"market":"PTS","leg":"VAN@BOS Elias Lindholm (BOS) Over 0.5 proj 1.0","game":"","price":"-170","model_prob":0.6232,"hit_rate":"63% of 1016"}],
 "picks": [
 {"id":"NHL-0001","sport":"NHL","period":"2026-10-01","date":"2026-10-01","kickoff":"19:00","game":"BUF @ CBJ","market":"Prop \u00B7 shots","selection":"Kent Johnson (CBJ) Under 1.5 \u00B7 proj 1.2","line":1.5,"odds":146,"units":1,"model_prob":0.6704,"market_prob":0.3848,"result":"W","profit":1.46,"clv":0.0525,"top":"Y","soft":"","score":"1 SOG","limit":"","limit_status":"","bet":"Y"},
 {"id":"NHL-0002","sport":"NHL","period":"2026-10-01","date":"2026-10-01","kickoff":"19:00","game":"BUF @ CBJ","market":"Prop \u00B7 shots","selection":"Conor Garland (CBJ) Under 1.5 \u00B7 proj 1.4","line":1.5,"odds":122,"units":1,"model_prob":0.6075,"market_prob":0.4267,"result":"W","profit":1.22,"clv":0.0902,"top":"Y","soft":"","score":"0 SOG","limit":"","limit_status":"","bet":"Y"},
