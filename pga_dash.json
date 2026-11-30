@@ -34,10 +34,10 @@
    {
     "event": "The RSM Classic",
     "start_date": "2026-11-19",
-    "settled": false,
+    "settled": true,
     "plays": 1,
-    "cashed": null,
-    "units": null
+    "cashed": 1,
+    "units": 0.3
    },
    {
     "event": "Austin Championship presented by Compliance Solutions",
@@ -56,18 +56,18 @@
     "units": null
    }
   ],
-  "plays": 0,
-  "units": 0.0,
-  "roi": null
+  "plays": 1,
+  "units": 0.3,
+  "roi": 0.3
  },
  "history_consensus": {
   "events": [
    {
     "event": "The RSM Classic",
     "start_date": "2026-11-19",
-    "settled": false,
+    "settled": true,
     "plays": 0,
-    "cashed": null,
+    "cashed": 0,
     "units": null
    },
    {
@@ -96,9 +96,9 @@
    {
     "event": "The RSM Classic",
     "start_date": "2026-11-19",
-    "settled": false,
+    "settled": true,
     "plays": 0,
-    "cashed": null,
+    "cashed": 0,
     "units": null
    },
    {
@@ -128,10 +128,10 @@
    {
     "event": "The RSM Classic",
     "start_date": "2026-11-19",
-    "settled": false,
+    "settled": true,
     "plays": 3,
-    "cashed": null,
-    "units": null
+    "cashed": 0,
+    "units": -3.0
    },
    {
     "event": "Austin Championship presented by Compliance Solutions",
@@ -150,9 +150,9 @@
     "units": -5.83
    }
   ],
-  "plays": 12,
-  "units": -8.83,
-  "roi": -0.7359
+  "plays": 15,
+  "units": -11.83,
+  "roi": -0.7888
  },
  "tracked_v1": 3,
  "disclaimer": "Tracking sheet, not betting advice. Favourites are make-cut picks Data Golf rates 70%+ with value at the card price; they won often and returned +17% on 60 picks in 2020-24, then -15% on 34 in 2025-26: not a proven edge. Flags are make-cut / miss-cut plays where Data Golf's probability beats the card price by more than 5%. Testing does not support betting it: at the US-median price it returned +14% on 72 bets in 2022-24 and -35% on 19 bets in 2025-26. Treat flags as tracked picks.",
@@ -161,10 +161,10 @@
    {
     "event": "The RSM Classic",
     "start_date": "2026-11-19",
-    "settled": false,
+    "settled": true,
     "plays": 1,
-    "cashed": null,
-    "units": null
+    "cashed": 1,
+    "units": 0.3
    },
    {
     "event": "Austin Championship presented by Compliance Solutions",
@@ -183,9 +183,9 @@
     "units": null
    }
   ],
-  "plays": 0,
-  "units": 0.0,
-  "roi": null
+  "plays": 1,
+  "units": 0.3,
+  "roi": 0.3
  },
  "weather": {
   "applied": false,
@@ -957,10 +957,10 @@
     {
      "event": "The RSM Classic",
      "start_date": "2026-11-19",
-     "settled": false,
+     "settled": true,
      "plays": 2,
-     "cashed": null,
-     "units": null
+     "cashed": 0,
+     "units": -2.0
     },
     {
      "event": "World Wide Technology Championship",
@@ -971,8 +971,8 @@
      "units": -7.0
     }
    ],
-   "plays": 7,
-   "units": -7.0,
+   "plays": 9,
+   "units": -9.0,
    "roi": -1.0
   },
   "leaderboard": [
