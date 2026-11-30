@@ -140,7 +140,7 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); }
 .bm .sb-lb td:nth-child(2) { width: 100%; white-space: normal; }
 .bm .sb-lb td.n { text-align: right; }
 .bm .sb-lb tr.mine td { color: var(--color-ok); }
-.bm .sb-tt { grid-column: 1 / -1; } .bm .sb-tt .sb-lb td:first-child { color: var(--color-fg-muted); } .bm .sb-tt .sb-lb td { padding: 4px; } .bm .sb-tt .pk { color: var(--color-fg-muted); }
+.bm .sb-tt { grid-column: 1 / -1; } .bm .sb-tt .sb-lb td:nth-child(2) { color: var(--color-fg-muted); white-space: nowrap; } .bm .sb-tt .sb-lb td { padding: 4px; } .bm .sb-tt .pk { color: var(--color-fg-muted); }
 .bm .sb-sub { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: var(--cds-gap-sm) 0 2px; }
 .bm .sb-tally { margin: var(--cds-gap-sm) 0 var(--cds-gap-md); }
 .bm .sb-tally .tile .v { font-size: 1.5rem; }
@@ -1918,25 +1918,31 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
   };
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
   // ---------- table tennis: the day's recommendations at the bar chosen on the Table Tennis tab ----------
-  const ttItems = (iso) => (st.sports.has('TT') && T.view() !== 'mine' && window.bmTT && window.bmTT.ready() && window.bmTT.scores ? window.bmTT.scores(iso) : []);
+  // every recommendation of the day; each can be checked off like any other pick (kept with the tracked picks, so it syncs between devices)
+  const ttKey = (x) => ['TT', x.ts, x.a, x.bar, x.side].join('|');
+  const ttAllItems = (iso) => (st.sports.has('TT') && window.bmTT && window.bmTT.ready() && window.bmTT.scores ? window.bmTT.scores(iso) : []);
+  const ttMine = (items) => (T.view() === 'mine' ? items.filter((x) => T.has(ttKey(x))) : items);
   const TT_ROWS = 30;
-  const ttCard = (iso, items) => {
+  const ttCard = (iso, items, total) => {
+    const mine = T.view() === 'mine';
     const rank = { in: 0, pre: 1, post: 2, none: 3 };
     const rows = items.slice().sort((x, y) => (rank[x.state] - rank[y.state]) || (x.state === 'post' ? y.ts - x.ts : x.ts - y.ts));
     const w = items.filter((x) => x.state === 'post' && x.won).length, l = items.filter((x) => x.state === 'post' && !x.won).length;
     const wait = items.filter((x) => x.state === 'in').length, pre = items.filter((x) => x.state === 'pre').length;
     const card = el('div', 'sb-card sb-golf sb-tt' + (items.length && !wait && !pre ? ' done' : ''));
     const top = el('div', 'sb-top'); top.append(el('span', null, [`${w}-${l}`, wait ? wait + ' awaiting result' : '', pre ? pre + ' to play' : ''].filter(Boolean).join(' · ')), el('span', null, 'TT')); card.appendChild(top);
-    card.appendChild(el('h4', null, `Table Tennis · ${items.length} recommendation${items.length === 1 ? '' : 's'} at ${window.bmTT.bar()}`));
+    card.appendChild(el('h4', null, mine ? `Table Tennis · ${items.length} of ${total} recommendations checked at ${window.bmTT.bar()}` : `Table Tennis · ${items.length} recommendation${items.length === 1 ? '' : 's'} at ${window.bmTT.bar()}`));
+    if (mine && !items.length) card.appendChild(el('div', 'sb-sub', 'None checked yet. Switch to All picks and tap + next to the table tennis bets you placed; they will then show here and count in the tally.'));
     const t = el('table', 'sb-lb'); const tb = el('tbody'); t.appendChild(tb);
     for (const x of (st.ttAll ? rows : rows.slice(0, TT_ROWS))) {
       const tr = el('tr'); const mid = el('td'); mid.append(document.createTextNode(`${x.a} vs ${x.b}`), el('br'), el('span', 'pk', `${x.side === 'O' ? 'Over' : 'Under'} ${x.bar} · ${x.lg || ''}`));
       const res = el('td', 'n'); if (x.state === 'post') { res.append(document.createTextNode(x.tot + ' '), el('span', 'chip ' + (x.won ? 'win' : 'loss'), x.won ? 'Won' : 'Lost')); } else res.appendChild(el('span', 'chip', x.state === 'in' ? 'Awaiting result' : x.state === 'pre' ? 'Not started' : 'No result'));
-      tr.append(el('td', null, new Date(x.ts * 1000).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })), mid, res); tb.appendChild(tr);
+      const k = ttKey(x), on = T.has(k), tc = el('td', 'trk-c'), tbn = el('button', 'trk-btn', on ? '✓' : '+'); tbn.dataset.key = k; tbn.setAttribute('aria-pressed', String(on)); tbn.title = on ? 'In my picks. Tap to remove.' : 'Add to my picks'; tc.appendChild(tbn);
+      tr.append(tc, el('td', null, new Date(x.ts * 1000).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })), mid, res); tb.appendChild(tr);
     }
     card.appendChild(t);
     if (rows.length > TT_ROWS) { const b = el('button', 'sb-refresh', st.ttAll ? 'Show fewer' : `Show all ${rows.length}`); b.style.marginTop = 'var(--cds-gap-sm)'; b.addEventListener('click', () => { st.ttAll = !st.ttAll; render(); }); card.appendChild(b); }
-    card.appendChild(el('div', 'sb-sub', 'Final totals only (no live scores); a result shows once the table tennis feed has picked it up. Change the bar on the Table Tennis tab. Counted as 1 unit each at −110.'));
+    card.appendChild(el('div', 'sb-sub', 'Final totals only (no live scores); a result shows once the table tennis feed has picked it up. Change the bar on the Table Tennis tab. Counted as 1 unit each at −110. Tap + to add a bet to My picks.'));
     return card;
   };
   const render = () => {
@@ -1948,8 +1954,8 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
     const picks = shown(picksFor(iso), iso); const grid = document.getElementById('sb-grid'), un = document.getElementById('sb-unmatched');
     if (!picks) { grid.replaceChildren(); document.getElementById('sb-tally').replaceChildren(); return; }
     const gps = golfOn(iso) ? T.filter(golfPicks(iso), (p) => p.key) : []; const showGolf = golfOn(iso) && (T.view() !== 'mine' || gps.length > 0);
-    const tts = ttItems(iso);
-    document.getElementById('sb-empty').hidden = picks.length > 0 || showGolf || tts.length > 0;
+    const ttAll = ttAllItems(iso), tts = ttMine(ttAll);
+    document.getElementById('sb-empty').hidden = picks.length > 0 || showGolf || ttAll.length > 0;
     const groups = new Map(), unmatched = [];
     for (const p of picks) { const g = matchGame(p, iso); if (!g) { unmatched.push(p); continue; } const k = g.sport + g.id; if (!groups.has(k)) groups.set(k, { g, picks: [] }); groups.get(k).picks.push(p); }
     const order = { in: 0, pre: 1, post: 2 };
@@ -1980,7 +1986,7 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
     }));
     drawTally(iso, picks, showGolf ? gps : [], tts);
     if (showGolf) { const gc = golfCard(iso, gps); const g = st.golf[iso]; if (g && g.state === 'in') grid.prepend(gc); else grid.appendChild(gc); }
-    if (tts.length) grid.appendChild(ttCard(iso, tts));
+    if (ttAll.length) grid.appendChild(ttCard(iso, tts, ttAll.length));
     un.hidden = !unmatched.length;
     un.textContent = unmatched.length ? 'Not found in the live feed for this date (game time not set yet, or a team name that needs matching): ' + unmatched.map((p) => `${p.sport} ${p.game} — ${clean(p.text)}${p.graded ? ' (' + p.graded + ')' : ''}`).join(' · ') : '';
     const fs = Object.entries(st.feeds).map(([k, v]) => `<span class="${v.startsWith('ok') ? 'ok' : 'bad'}">${esc(k)}: ${esc(v)}</span>`).join(' · ');
