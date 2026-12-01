@@ -1,18 +1,20 @@
 {
 "sport": "NHL",
-"generated_at": "2026-11-30 09:10",
-"card_info": {"sport":"NHL","name":"NHL","label":"Mon Nov 30","title":"NHL Bet Card \u2014 Monday, November 30, 2026","generated":"Nov 30, 9:10 AM","n_bets":1,"units":1,"n_top":0,"empty":"","source":"NHL workbook - Bets_Ledger (Mode = BET) and Bet_Card"},
-"cards": [{"sport":"NHL","n":1,"kickoff":"","game":"CAR @ NYR","market":"SOG","pick":"Logan Stankoven (CAR) Under 2.5 \u00B7 proj 2.2","line":"","price":"-130","units":1,"model_prob":0.5952,"market_prob":0.5246,"edge":0.0706,"limit":"","tag":"BET","top":"","soft":"Y"}],
-"parlays": [{"sport":"NHL","n":1,"market":"ML","leg":"CHI@WPG WPG moneyline","game":"","price":"-275","model_prob":0.701,"hit_rate":"78% of 41"},
-{"sport":"NHL","n":2,"market":"PL","leg":"PHI@TOR PHI +1.5 puck line","game":"","price":"-230","model_prob":0.6897,"hit_rate":"76% of 125"},
-{"sport":"NHL","n":3,"market":"PL","leg":"CBJ@PIT CBJ +1.5 puck line","game":"","price":"-250","model_prob":0.6842,"hit_rate":"75% of 137"},
-{"sport":"NHL","n":4,"market":"PTS","leg":"CAR@NYR Sean Walker (CAR) Under 0.5 proj 0.4","game":"","price":"-260","model_prob":0.6806,"hit_rate":"69% of 1477"},
-{"sport":"NHL","n":5,"market":"PL","leg":"MTL@UTA MTL +1.5 puck line","game":"","price":"-300","model_prob":0.6795,"hit_rate":"74% of 144"},
-{"sport":"NHL","n":6,"market":"PTS","leg":"OTT@NSH Nils Hoglander (NSH) Under 0.5 proj 0.4","game":"","price":"-220","model_prob":0.6603,"hit_rate":"67% of 1809"},
-{"sport":"NHL","n":7,"market":"ML","leg":"CAR@NYR CAR moneyline","game":"","price":"-200","model_prob":0.6597,"hit_rate":"69% of 112"},
-{"sport":"NHL","n":8,"market":"PTS","leg":"OTT@NSH Tim St\u00FCtzle (OTT) Over 0.5 proj 1.0","game":"","price":"-225","model_prob":0.646,"hit_rate":"66% of 696"},
-{"sport":"NHL","n":9,"market":"PTS","leg":"MTL@UTA Logan Cooley (UTA) Over 0.5 proj 1.1","game":"","price":"-225","model_prob":0.6405,"hit_rate":"65% of 776"},
-{"sport":"NHL","n":10,"market":"PTS","leg":"CAR@NYR William Carrier (CAR) Under 0.5 proj 0.3","game":"","price":"-190","model_prob":0.6362,"hit_rate":"63% of 2233"}],
+"generated_at": "2026-12-01 11:32",
+"card_info": {"sport":"NHL","name":"NHL","label":"Tue Dec 1","title":"NHL Bet Card \u2014 Tuesday, December 1, 2026","generated":"Dec 1, 11:32 AM","n_bets":3,"units":2.5,"n_top":0,"empty":"","source":"NHL workbook - Bets_Ledger (Mode = BET) and Bet_Card"},
+"cards": [{"sport":"NHL","n":1,"kickoff":"","game":"CGY @ DET","market":"SOG","pick":"Lucas Raymond (DET) Under 2.5 \u00B7 proj 2.1","line":"","price":"-130","units":1,"model_prob":0.5846,"market_prob":0.5138,"edge":0.0708,"limit":"","tag":"BET","top":"","soft":"Y"},
+{"sport":"NHL","n":2,"kickoff":"","game":"VAN @ WSH","market":"PL","pick":"VAN +2.5 puck line","line":"","price":"-120","units":0.5,"model_prob":0.5796,"market_prob":0.5217,"edge":0.0578,"limit":"","tag":"BET","top":"","soft":"Y"},
+{"sport":"NHL","n":3,"kickoff":"","game":"VGK @ LAK","market":"SOG","pick":"Trevor Connelly (VGK) Under 2.5 \u00B7 proj 2.1","line":"","price":"-130","units":1,"model_prob":0.5988,"market_prob":0.5306,"edge":0.0682,"limit":"","tag":"BET","top":"","soft":"Y"}],
+"parlays": [{"sport":"NHL","n":1,"market":"ML","leg":"SJS@NJD NJD moneyline","game":"","price":"-300","model_prob":0.7139,"hit_rate":"83% of 35"},
+{"sport":"NHL","n":2,"market":"PTS","leg":"DAL@SEA Sam Steel (DAL) Under 0.5 proj 0.3","game":"","price":"-220","model_prob":0.6789,"hit_rate":"69% of 1521"},
+{"sport":"NHL","n":3,"market":"PTS","leg":"COL@BOS Matthew Poitras (BOS) Under 0.5 proj 0.2","game":"","price":"-220","model_prob":0.6776,"hit_rate":"69% of 1545"},
+{"sport":"NHL","n":4,"market":"PTS","leg":"VGK@LAK Rasmus Andersson (VGK) Under 0.5 proj 0.4","game":"","price":"-210","model_prob":0.6752,"hit_rate":"69% of 1578"},
+{"sport":"NHL","n":5,"market":"PL","leg":"BUF@EDM BUF +1.5 puck line","game":"","price":"-210","model_prob":0.6752,"hit_rate":"73% of 153"},
+{"sport":"NHL","n":6,"market":"PTS","leg":"VGK@LAK Artemi Panarin (LAK) Under 1.5 proj 1.2","game":"","price":"-260","model_prob":0.6721,"hit_rate":"69% of 1627"},
+{"sport":"NHL","n":7,"market":"PTS","leg":"BUF@EDM Ryan Shea (EDM) Under 0.5 proj 0.5","game":"","price":"-225","model_prob":0.67,"hit_rate":"68% of 1662"},
+{"sport":"NHL","n":8,"market":"PTS","leg":"MIN@ANA Jonas Brodin (MIN) Under 0.5 proj 0.4","game":"","price":"-230","model_prob":0.6678,"hit_rate":"68% of 1703"},
+{"sport":"NHL","n":9,"market":"PTS","leg":"MIN@ANA Michael McCarron (MIN) Under 0.5 proj 0.3","game":"","price":"-210","model_prob":0.6676,"hit_rate":"68% of 1712"},
+{"sport":"NHL","n":10,"market":"PTS","leg":"BUF@EDM Evan Bouchard (EDM) Over 0.5 proj 1.3","game":"","price":"-220","model_prob":0.667,"hit_rate":"68% of 417"}],
 "picks": [
 {"id":"NHL-0001","sport":"NHL","period":"2026-10-01","date":"2026-10-01","kickoff":"19:00","game":"BUF @ CBJ","market":"Prop \u00B7 shots","selection":"Kent Johnson (CBJ) Under 1.5 \u00B7 proj 1.2","line":1.5,"odds":146,"units":1,"model_prob":0.6704,"market_prob":0.3848,"result":"W","profit":1.46,"clv":0.0525,"top":"Y","soft":"","score":"1 SOG","limit":"","limit_status":"","bet":"Y"},
 {"id":"NHL-0002","sport":"NHL","period":"2026-10-01","date":"2026-10-01","kickoff":"19:00","game":"BUF @ CBJ","market":"Prop \u00B7 shots","selection":"Conor Garland (CBJ) Under 1.5 \u00B7 proj 1.4","line":1.5,"odds":122,"units":1,"model_prob":0.6075,"market_prob":0.4267,"result":"W","profit":1.22,"clv":0.0902,"top":"Y","soft":"","score":"0 SOG","limit":"","limit_status":"","bet":"Y"},
@@ -807,6 +809,9 @@
 {"id":"NHL-0791","sport":"NHL","period":"2026-11-28","date":"2026-11-28","kickoff":"21:00","game":"SJS @ COL","market":"Prop \u00B7 saves","selection":"Alex Nedeljkovic (SJS) Under 28.5 \u00B7 proj 27.0 SOFT","line":28.5,"odds":-110,"units":0.5,"model_prob":0.5514,"market_prob":0.4899,"result":"W","profit":0.455,"clv":-0.0735,"top":"","soft":"Y","score":"22 SAVES","limit":"","limit_status":"","bet":"Y"},
 {"id":"NHL-0792","sport":"NHL","period":"2026-11-28","date":"2026-11-28","kickoff":"19:00","game":"TOR @ PIT","market":"Prop \u00B7 shots","selection":"Tommy Novak (PIT) Under 2.5 \u00B7 proj 1.7 MODEL","line":2.5,"odds":-185,"units":1,"model_prob":0.6708,"market_prob":0.604,"result":"L","profit":-1,"clv":-0.1456,"top":"","soft":"","score":"4 SOG","limit":"","limit_status":"","bet":"Y"},
 {"id":"NHL-0793","sport":"NHL","period":"2026-11-29","date":"2026-11-29","kickoff":"17:00","game":"VAN @ BOS","market":"Prop \u00B7 shots","selection":"Morgan Geekie (BOS) Under 2.5 \u00B7 proj 2.1 MODEL SOFT","line":2.5,"odds":-125,"units":1,"model_prob":0.5955,"market_prob":0.5,"result":"L","profit":-1,"clv":-0.0633,"top":"","soft":"Y","score":"4 SOG","limit":"","limit_status":"","bet":"Y"},
-{"id":"NHL-0794","sport":"NHL","period":"2026-11-30","date":"2026-11-30","kickoff":"19:00","game":"CAR @ NYR","market":"Prop \u00B7 shots","selection":"Logan Stankoven (CAR) Under 2.5 \u00B7 proj 2.2 MODEL SOFT","line":2.5,"odds":-130,"units":1,"model_prob":0.5952,"market_prob":0.5246,"result":"Pending","profit":0,"clv":null,"top":"","soft":"Y","score":"","limit":"","limit_status":"","bet":"Y"}
+{"id":"NHL-0794","sport":"NHL","period":"2026-11-30","date":"2026-11-30","kickoff":"19:00","game":"CAR @ NYR","market":"Prop \u00B7 shots","selection":"Logan Stankoven (CAR) Under 2.5 \u00B7 proj 2.2 MODEL SOFT","line":2.5,"odds":-130,"units":1,"model_prob":0.5952,"market_prob":0.5246,"result":"V","profit":0,"clv":-0.0554,"top":"","soft":"Y","score":"did not play","limit":"","limit_status":"","bet":"Y"},
+{"id":"NHL-0795","sport":"NHL","period":"2026-12-01","date":"2026-12-01","kickoff":"19:00","game":"VAN @ WSH","market":"Puck line","selection":"VAN +2.5 puck line SOFT","line":2.5,"odds":-120,"units":0.5,"model_prob":0.5796,"market_prob":0.5217,"result":"Pending","profit":0,"clv":null,"top":"","soft":"Y","score":"","limit":"","limit_status":"","bet":"Y"},
+{"id":"NHL-0796","sport":"NHL","period":"2026-12-01","date":"2026-12-01","kickoff":"19:00","game":"CGY @ DET","market":"Prop \u00B7 shots","selection":"Lucas Raymond (DET) Under 2.5 \u00B7 proj 2.1 SOFT","line":2.5,"odds":-130,"units":1,"model_prob":0.5846,"market_prob":0.5138,"result":"Pending","profit":0,"clv":null,"top":"","soft":"Y","score":"","limit":"","limit_status":"","bet":"Y"},
+{"id":"NHL-0797","sport":"NHL","period":"2026-12-01","date":"2026-12-01","kickoff":"22:00","game":"VGK @ LAK","market":"Prop \u00B7 shots","selection":"Trevor Connelly (VGK) Under 2.5 \u00B7 proj 2.1 SOFT","line":2.5,"odds":-130,"units":1,"model_prob":0.5988,"market_prob":0.5306,"result":"Pending","profit":0,"clv":null,"top":"","soft":"Y","score":"","limit":"","limit_status":"","bet":"Y"}
 ]
 }

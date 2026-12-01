@@ -48,15 +48,15 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); }
   const shortDay = (t) => { const p = String(t || '').replace(/,/g, '').trim().split(/\s+/); const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1, 3).toLowerCase(); return p.length >= 3 ? `${cap(p[0])} ${cap(p[1])} ${p[2]}` : t; };
   const fmtGen = (g) => { const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})$/.exec(g || ''); if (!m) return g || ''; const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]); return d.toLocaleString('en-US', { month: 'short', day: 'numeric' }) + ', ' + d.toLocaleString('en-US', { hour: 'numeric', minute: '2-digit' }); };
   const merge = (feeds) => {
-    const picks = [], cards = [], info = [], parlays = [], leans = [];
+    const picks = [], cards = [], info = [], parlays = [], leans = [], explain = [];
     for (const d of feeds) {
       if (!d) continue;
-      picks.push(...d.picks); cards.push(...d.cards); parlays.push(...(d.parlays || [])); leans.push(...(d.leans || []));
+      picks.push(...d.picks); cards.push(...d.cards); parlays.push(...(d.parlays || [])); leans.push(...(d.leans || [])); for (const e of (d.explain || [])) explain.push({ sport: d.sport || (d.card_info && d.card_info.sport) || '', ...e });
       const ci = { ...d.card_info };
       if (ci.sport === 'NHL') { if (!ci.generated) ci.generated = fmtGen(d.generated_at); if (/,/.test(ci.label)) ci.label = shortDay(ci.label); }
       ci.feed_generated = d.generated_at; info.push(ci);
     }
-    sets.picks = picks; sets.cards = cards; sets.card_info = info; sets.parlays = parlays; applyGrades(); sets.leans = leans;
+    sets.picks = picks; sets.cards = cards; sets.card_info = info; sets.parlays = parlays; applyGrades(); sets.leans = leans; sets.explain = explain;
   };
   const load = async () => {
     const get = (f) => fetch(f + '?t=' + Date.now(), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
@@ -460,6 +460,30 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); }
     </div>
   </details>
 </template>
+<section class="page" id="game" hidden></section>
+<style>
+.bm .gm-link { color: inherit; text-decoration: underline; text-decoration-color: var(--color-fg-muted); text-underline-offset: 2px; cursor: pointer; }
+.bm #game .gm-back { margin-bottom: var(--cds-gap-md); }
+.bm #game h2 { margin: 0; }
+.bm #game .gm-sub { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: 2px 0 var(--cds-gap-md); }
+.bm #game .tile .v { font-size: 18px; }
+.bm #game .card { margin-top: var(--cds-gap-md); }
+.bm #game h3 { margin: 0 0 var(--cds-gap-xs); font-size: var(--cds-font-size-heading); }
+.bm .gm-leg { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin-bottom: var(--cds-gap-sm); }
+.bm .gm-leg i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 3px; }
+.bm .gm-row { display: grid; grid-template-columns: minmax(0, 1fr) clamp(84px, 30%, 220px) 3.2rem; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--color-border-line); font-size: var(--cds-font-size-body); }
+.bm .gm-row.kid { padding: 5px 0 5px 14px; border-top: 0; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.bm .gm-row.tot { font-weight: 600; }
+.bm .gm-row.grp { cursor: pointer; }
+.bm .gm-row .n { text-align: right; font-variant-numeric: tabular-nums; }
+.bm .gm-bar { position: relative; height: 12px; background: var(--color-bg); border-radius: 3px; }
+.bm .gm-bar i { position: absolute; top: 0; bottom: 0; border-radius: 3px; }
+.bm .gm-bar b { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--color-fg-muted); }
+.bm .gm-note { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin-top: var(--cds-gap-sm); }
+.bm #game details { margin-top: var(--cds-gap-sm); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.bm #game details p { margin: 4px 0; }
+.bm #game table td, .bm #game table th { white-space: normal; }
+</style>
 <section class="page" id="calc" hidden>
     <h2>Bet Calculator <small>unit size, and how much to put on a parlay</small></h2>
     <div class="calc-grid">
@@ -959,6 +983,7 @@ let current = 'overview';
 const showTab = (name) => {
   if (!pages.includes(name)) name = 'overview';
   current = name;
+  const gsec = document.getElementById('game'); if (gsec) gsec.hidden = true;
   for (const p of pages) {
     const sec = document.getElementById(p);
     if (p !== 'overview' && p !== 'scores' && p !== 'pga' && p !== 'tt' && p !== 'calc' && !sec.dataset.built) { sec.appendChild(tpl.content.cloneNode(true)); sec.dataset.built = '1'; }
@@ -987,6 +1012,7 @@ const fillTable = (table, rows, cols, keyOf) => {
       if (c.cls) td.className = typeof c.cls === 'function' ? c.cls(r) : c.cls;
       if (c.hidden) td.hidden = true;
       if (c.html) td.replaceChildren(c.html(r)); else td.textContent = c.fmt ? c.fmt(r[c.f], r) : esc(r[c.f]);
+      if (c.f === 'game' && r.sport === 'CFB' && td.textContent && window.bmGame) { const a = document.createElement('a'); a.className = 'gm-link'; a.href = '#game'; a.textContent = td.textContent; a.dataset.sport = r.sport; a.dataset.game = td.textContent; a.dataset.period = r.period || ''; td.replaceChildren(a); }
       tr.appendChild(td);
     }
     return tr;
@@ -2562,6 +2588,143 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
     return out;
   };
   window.bmTT = { scores: sbPicks, render, load, ready: () => !!feed && feed.v === 2, bar: barKey, picks: ovPicks, record: ovRecord, days: ovDays, updated: () => feed.generated_at };
+})();
+</script>
+<script>
+// ---------- game page: opened from any CFB game name. Shows the bets on the game and, when the feed carries it,
+// how many points each model layer adds to the projected margin (the "explain" rows written by CFB_32). ----------
+(() => {
+  const sec = document.getElementById('game'); if (!sec) return;
+  const F = window.bmF, esc = F.esc;
+  const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+  const num = (v) => v !== null && v !== undefined && v !== '' && !isNaN(v);
+  const f1 = (v) => (Math.abs(v) < 0.05 ? '0.0' : (v > 0 ? '+' : '\u2212') + Math.abs(v).toFixed(1));
+  const MX = { mx_passEPA: 'Pass EPA', mx_passX: 'Pass explosiveness', mx_passSR: 'Pass success', mx_pdSR: 'Passing downs', mx_tend: 'Pass-rate tendency', mx_rushEPA: 'Rush EPA', mx_rushX: 'Rush explosiveness', mx_rushSR: 'Rush success', mx_stuff: 'Stuff rate', mx_power: 'Power success', mx_lineY: 'Line yards', mx_sdSR: 'Standard downs', mx_allX: 'Explosiveness (all plays)', matrix_cal: 'Matrix calibration' };
+  const PB = { pb_talent: 'Talent', pb_prior_epa: 'Last-year EPA', pb_returning: 'Returning production', pb_ret_passing: 'Returning passing', phase_cal: 'Phase calibration' };
+  const ONE = { core_pace: 'Pace', finishing: 'Finishing drives', qb: 'QB injury', injuries: 'Injuries (non-QB)', star: 'Star availability', pressure: 'Pass pressure', special_teams: 'Special teams', coaching: 'Coaching', recal: 'Recalibration', drive_supp: 'Drive-level supplement', team_form: 'Team form', fcs_market: 'FCS: moved to the market number' };
+  const WHY = [
+    ['Offense vs defense', 'Each offense against the other defense: expected points per drive above a league-average unit, over an average number of drives.'],
+    ['Pace', 'This game having more or fewer drives than average scales the gap between the two offenses.'],
+    ['Play-style matchups', 'How each team\u2019s passing and rushing strengths line up against the other side (EPA, success rate, explosiveness, line play), plus the calibration of that layer.'],
+    ['Finishing drives', 'Points per drive each offense produces beyond what its efficiency says, less what the defenses give up.'],
+    ['Talent and last-year priors', 'Roster talent, last season\u2019s efficiency and returning production, at the weight the model gives them this deep into the season.'],
+    ['QB injury, injuries, star availability', 'Listed injuries priced in points: the starting QB against his backup, other position groups, and key skill players.'],
+    ['Special teams', 'Field-position value on kicks and punts.'],
+    ['Coaching', 'The learned head-coach effect.'],
+    ['Recalibration, drive-level supplement, team form', 'Late adjustments: every layer re-weighted together, a blend with how each team\u2019s drives actually end, and each team\u2019s average miss so far this season.'],
+    ['Home field, altitude and rest', 'This game\u2019s own home-field number, adjusted for altitude and rest. Positive always helps the home team; a neutral site gets no home field.'],
+  ];
+  let state = null, scrollY0 = 0;
+  const rowsFor = (sport, game, period) => {
+    const all = (dash.data('picks').data || []).filter((r) => r.sport === sport && r.game === game);
+    const per = period || all.reduce((m, r) => (Number(r.period) > Number(m) ? r.period : m), '');
+    return { period: per, picks: all.filter((r) => String(r.period) === String(per)) };
+  };
+  const explainFor = (sport, game, period) => {
+    const ex = (dash.data('explain').data || []).filter((e) => e.sport === sport && e.game === game && (!period || String(e.week) === String(period)));
+    return ex.length ? ex[ex.length - 1] : null;
+  };
+  const bar = (v, max, good) => { const b = el('div', 'gm-bar'); const i = document.createElement('i'); const w = Math.min(50, Math.abs(v) / max * 50); if (v >= 0) { i.style.left = '50%'; } else { i.style.right = '50%'; } i.style.width = w + '%'; i.style.background = (v >= 0) === good ? 'var(--color-ok)' : 'var(--color-warn)'; b.append(i, document.createElement('b')); return b; };
+  const draw = () => {
+    if (!state) return;
+    const { sport, game } = state;
+    const { period, picks } = rowsFor(sport, game, state.period);
+    const ex = explainFor(sport, game, period);
+    const [away, home] = ex ? [ex.away, ex.home] : game.split(' @ ');
+    const p0 = picks[0] || {};
+    sec.replaceChildren();
+    const back = el('button', 'sb-refresh gm-back', '\u2190 Back'); back.addEventListener('click', () => history.back()); sec.appendChild(back);
+    sec.appendChild(el('h2', null, game));
+    sec.appendChild(el('div', 'gm-sub', [period ? 'Week ' + period : '', p0.date ? F.fD(p0.date) : '', p0.kickoff || '', ex && ex.neutral ? 'Neutral site' : '', p0.score ? 'Final: ' + p0.score : ''].filter(Boolean).join(' \u00b7 ')));
+    const side = (m) => (Math.abs(m) < 0.05 ? 'Even' : `${m > 0 ? home : away} by ${Math.abs(m).toFixed(1)}`);
+    // ----- headline numbers -----
+    if (ex) {
+      const L = ex.layers || {}; const total = Object.values(L).reduce((a, v) => a + Number(v || 0), 0);
+      const model = num(ex.ctx) ? Number(ex.ctx) : total;
+      const tiles = el('div', 'tiles');
+      const tile = (k, v, s) => { const d = el('div', 'tile'); d.append(el('div', 'k', k), el('div', 'v', v), el('div', 's', s || '')); return d; };
+      tiles.appendChild(tile('Model margin', side(model), num(ex.away_pts) && num(ex.home_pts) ? `${away} ${Number(ex.away_pts).toFixed(1)} \u2013 ${home} ${Number(ex.home_pts).toFixed(1)}` : ''));
+      if (num(ex.spread)) {
+        const sp = Number(ex.spread);
+        tiles.appendChild(tile('Line', sp === 0 ? 'Pick\u2019em' : `${sp < 0 ? home : away} \u2212${Math.abs(sp)}`, 'spread when the model ran'));
+        const d = model + sp;
+        tiles.appendChild(tile('Model vs line', Math.abs(d) < 0.05 ? 'Agrees' : `${Math.abs(d).toFixed(1)} pts to ${d > 0 ? home : away}`, 'how far the model sits from the line'));
+      }
+      if (num(ex.blend)) tiles.appendChild(tile('Fair number', side(Number(ex.blend)), 'model blended with the market; picks are made on this'));
+      sec.appendChild(tiles);
+    }
+    // ----- bets on this game -----
+    if (picks.length) {
+      const card = el('div', 'card'); card.appendChild(el('h3', null, 'The model on this game'));
+      const t = el('table'); t.innerHTML = '<thead><tr><th>Market</th><th>Pick</th><th class="n">Model %</th><th class="n">Units</th><th>Status</th></tr></thead>'; const tb = el('tbody'); t.appendChild(tb);
+      for (const r of picks) {
+        const tr = el('tr'); const st = el('td');
+        if (r.result === 'W' || r.result === 'L') st.appendChild(el('span', 'chip ' + (r.result === 'W' ? 'win' : 'loss'), (r.result === 'W' ? 'Won ' : 'Lost ') + (r.bet ? F.fU(r.profit) : '')));
+        else if (r.result === 'P') st.appendChild(el('span', 'chip', 'Push'));
+        else st.textContent = r.selection === 'No Pick' ? '' : (r.limit_status || (r.bet ? 'Pending' : ''));
+        const pick = r.selection === 'No Pick' ? 'No pick' : F.feedText(r) + (num(r.odds) && r.market !== 'Moneyline' ? ' (' + F.fOdds(r.odds) + ')' : '');
+        tr.append(el('td', null, r.market === 'Moneyline' ? 'ML' : r.market), el('td', null, pick), el('td', 'n', num(r.model_prob) ? F.fP(r.model_prob) : '\u2014'), el('td', 'n', r.bet ? Number(r.units).toFixed(1) + 'u' : 'No bet'), st);
+        tb.appendChild(tr);
+      }
+      card.appendChild(t); sec.appendChild(card);
+    }
+    // ----- where the margin comes from -----
+    const card = el('div', 'card'); sec.appendChild(card);
+    if (!ex) {
+      card.appendChild(el('h3', null, 'Where the margin comes from'));
+      card.appendChild(el('div', 'gm-note', 'The factor breakdown for this game is not in the feed. It is written by the CFB dashboard export from the December 1, 2026 version on, for games in the week the model is running.'));
+      return;
+    }
+    const L = ex.layers || {}; const total = Object.values(L).reduce((a, v) => a + Number(v || 0), 0);
+    const sgn = total >= 0 ? 1 : -1, fav = total >= 0 ? home : away, dog = total >= 0 ? away : home;
+    const items = [], used = new Set();
+    const take = (k) => { used.add(k); return Number(L[k] || 0); };
+    if (k_in('core_home_off')) items.push({ label: `${home} offense vs ${away} defense`, v: take('core_home_off') });
+    if (k_in('core_away_off')) items.push({ label: `${away} offense vs ${home} defense`, v: take('core_away_off') });
+    function k_in(k) { return Object.prototype.hasOwnProperty.call(L, k); }
+    const group = (label, map, prefix) => { const kids = Object.keys(L).filter((k) => !used.has(k) && (map[k] || (prefix && k.startsWith(prefix)))).map((k) => ({ label: map[k] || k, v: take(k) })); if (kids.length) items.push({ label, v: kids.reduce((a, c) => a + c.v, 0), kids, id: label }); };
+    group('Play-style matchups', MX, 'mx_');
+    group('Talent and last-year priors', PB, 'pb_');
+    for (const k of Object.keys(L)) { if (used.has(k)) continue; items.push({ label: k === 'home_field' ? (ex.neutral ? 'Site, rest and travel' : 'Home field, altitude and rest') : (ONE[k] || k), v: take(k) }); }
+    const live = items.filter((x) => Math.abs(x.v) >= 0.05 || (x.kids && x.kids.some((c) => Math.abs(c.v) >= 0.05))).sort((a, b) => sgn * (b.v - a.v));
+    const quiet = items.filter((x) => !live.includes(x)).map((x) => x.label);
+    const max = Math.max(3, ...live.map((x) => Math.abs(x.v)), ...live.flatMap((x) => (x.kids || []).map((c) => Math.abs(c.v))));
+    card.appendChild(el('h3', null, `Where the ${Math.abs(total).toFixed(1)} points come from`));
+    const leg = el('div', 'gm-leg'); leg.innerHTML = `<i style="background:var(--color-ok)"></i>toward ${esc(fav)} &nbsp; <i style="background:var(--color-warn)"></i>toward ${esc(dog)}`; card.appendChild(leg);
+    const top = live.filter((x) => sgn * x.v > 0).slice(0, 3), agst = live.filter((x) => sgn * x.v < 0).sort((a, b) => sgn * (a.v - b.v)).slice(0, 2);
+    const lst = (a) => a.map((x) => `${x.label} (${f1(sgn * x.v)})`).join(', ');
+    card.appendChild(el('div', 'gm-note', (top.length ? `Biggest reasons the model leans ${fav}: ${lst(top)}.` : '') + (agst.length ? ` Working against it: ${lst(agst)}.` : '')));
+    const open = state.open || (state.open = {});
+    const line = (x, cls) => { const r = el('div', 'gm-row' + (cls ? ' ' + cls : '')); const v = sgn * x.v; r.append(el('span', null, x.label + (x.kids ? (open[x.id] ? ' \u25b4' : ' \u25be') : '')), bar(v, max, true), el('span', 'n', f1(v))); return r; };
+    for (const x of live) {
+      const r = line(x, x.kids ? 'grp' : ''); card.appendChild(r);
+      if (x.kids) { r.addEventListener('click', () => { open[x.id] = !open[x.id]; draw(); }); if (open[x.id]) for (const c of x.kids.slice().sort((a, b) => sgn * (b.v - a.v))) card.appendChild(line(c, 'kid')); }
+    }
+    const tot = (label, m) => { const r = el('div', 'gm-row tot'); r.append(el('span', null, label), el('span', null, ''), el('span', 'n', '')); r.children[1].textContent = side(m); r.children[1].style.textAlign = 'right'; r.children[1].style.gridColumn = '2 / 4'; r.children[2].remove(); return r; };
+    card.appendChild(tot('Football margin', total));
+    if (num(ex.ctx) && Math.abs(Number(ex.ctx) - total) >= 0.05) { card.appendChild(line({ label: 'Weather and late changes', v: Number(ex.ctx) - total })); card.appendChild(tot('Model margin', Number(ex.ctx))); }
+    if (num(ex.blend)) { const base = num(ex.ctx) ? Number(ex.ctx) : total; card.appendChild(line({ label: 'Pulled toward the market line', v: Number(ex.blend) - base })); card.appendChild(tot('Fair number the picks use', Number(ex.blend))); }
+    if (quiet.length) card.appendChild(el('div', 'gm-note', 'No effect in this game: ' + quiet.join(', ') + '.'));
+    card.appendChild(el('div', 'gm-note', `Points are for the projected margin. Bars to the right help ${fav}, bars to the left help ${dog}. Tap a row with an arrow to see what is inside it.` + (ex.updated ? ` Logged ${ex.updated}.` : '')));
+    const det = el('details'); det.appendChild(el('summary', null, 'What each factor means')); for (const [k, v] of WHY) { const pp = el('p'); const b = el('b', null, k + ': '); pp.append(b, document.createTextNode(v)); det.appendChild(pp); } card.appendChild(det);
+  };
+  const close = () => {
+    if (sec.hidden) return;
+    sec.hidden = true; state = null;
+    const cur = document.getElementById(window.bmCurrent()); if (cur) cur.hidden = false;
+    window.scrollTo(0, scrollY0);
+  };
+  const open = (sport, game, period) => {
+    scrollY0 = window.scrollY;
+    state = { sport, game, period: period || '' };
+    const cur = document.getElementById(window.bmCurrent()); if (cur) cur.hidden = true;
+    sec.hidden = false; draw(); window.scrollTo(0, 0);
+    history.pushState({ bmGame: 1 }, '', '#game');
+  };
+  window.addEventListener('popstate', () => { if (!sec.hidden) { close(); history.replaceState(null, '', '#' + window.bmCurrent()); } });
+  document.addEventListener('click', (ev) => { const a = ev.target.closest('.bm .gm-link'); if (!a) return; ev.preventDefault(); open(a.dataset.sport, a.dataset.game, a.dataset.period); });
+  dash.onData(() => { if (!sec.hidden) draw(); });
+  window.bmGame = { open, close, draw };
 })();
 </script>
 </div>
