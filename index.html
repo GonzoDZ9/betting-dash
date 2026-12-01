@@ -483,6 +483,12 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); }
 .bm #game details { margin-top: var(--cds-gap-sm); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
 .bm #game details p { margin: 4px 0; }
 .bm #game table td, .bm #game table th { white-space: normal; }
+.bm .gm-bet { padding: 8px 0; border-top: 1px solid var(--color-border-line); }
+.bm .gm-bet.grp .gm-bet-top { cursor: pointer; }
+.bm .gm-bet-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.bm .gm-bet .gm-note { margin-top: 2px; }
+.bm .gm-odds { color: var(--color-fg-muted); font-weight: 400; }
+.bm .gm-prop { margin: 6px 0 2px; padding: 4px 10px 8px; background: var(--color-bg); border-radius: var(--cds-radius); }
 </style>
 <section class="page" id="calc" hidden>
     <h2>Bet Calculator <small>unit size, and how much to put on a parlay</small></h2>
@@ -1012,7 +1018,7 @@ const fillTable = (table, rows, cols, keyOf) => {
       if (c.cls) td.className = typeof c.cls === 'function' ? c.cls(r) : c.cls;
       if (c.hidden) td.hidden = true;
       if (c.html) td.replaceChildren(c.html(r)); else td.textContent = c.fmt ? c.fmt(r[c.f], r) : esc(r[c.f]);
-      if (c.f === 'game' && r.sport === 'CFB' && td.textContent && window.bmGame) { const a = document.createElement('a'); a.className = 'gm-link'; a.href = '#game'; a.textContent = td.textContent; a.dataset.sport = r.sport; a.dataset.game = td.textContent; a.dataset.period = r.period || ''; td.replaceChildren(a); }
+      if (c.f === 'game' && (r.sport === 'CFB' || r.sport === 'NHL') && td.textContent && window.bmGame) { const a = document.createElement('a'); a.className = 'gm-link'; a.href = '#game'; a.textContent = td.textContent; a.dataset.sport = r.sport; a.dataset.game = td.textContent; a.dataset.period = r.period || ''; a.dataset.gid = r.gid || ''; td.replaceChildren(a); }
       tr.appendChild(td);
     }
     return tr;
@@ -2591,8 +2597,9 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
 })();
 </script>
 <script>
-// ---------- game page: opened from any CFB game name. Shows the bets on the game and, when the feed carries it,
-// how many points each model layer adds to the projected margin (the "explain" rows written by CFB_32). ----------
+// ---------- game page: opened from any CFB or NHL game name. Shows the bets on the game and, when the feed carries it,
+// why the model sees it that way: CFB = points each model layer adds to the projected margin (CFB_32 "explain" rows);
+// NHL = goals each driver adds to each team's expected goals, and how each prop projection was built (NHL_19). ----------
 (() => {
   const sec = document.getElementById('game'); if (!sec) return;
   const F = window.bmF, esc = F.esc;
@@ -2625,7 +2632,7 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
     return ex.length ? ex[ex.length - 1] : null;
   };
   const bar = (v, max, good) => { const b = el('div', 'gm-bar'); const i = document.createElement('i'); const w = Math.min(50, Math.abs(v) / max * 50); if (v >= 0) { i.style.left = '50%'; } else { i.style.right = '50%'; } i.style.width = w + '%'; i.style.background = (v >= 0) === good ? 'var(--color-ok)' : 'var(--color-warn)'; b.append(i, document.createElement('b')); return b; };
-  const draw = () => {
+  const drawCFB = () => {
     if (!state) return;
     const { sport, game } = state;
     const { period, picks } = rowsFor(sport, game, state.period);
@@ -2708,21 +2715,121 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
     card.appendChild(el('div', 'gm-note', `Points are for the projected margin. Bars to the right help ${fav}, bars to the left help ${dog}. Tap a row with an arrow to see what is inside it.` + (ex.updated ? ` Logged ${ex.updated}.` : '')));
     const det = el('details'); det.appendChild(el('summary', null, 'What each factor means')); for (const [k, v] of WHY) { const pp = el('p'); const b = el('b', null, k + ': '); pp.append(b, document.createTextNode(v)); det.appendChild(pp); } card.appendChild(det);
   };
+  // ----- NHL -----
+  const PROP_WORD = { SOG: 'shots', PTS: 'points', GOALS: 'goals', AST: 'assists', PPP: 'power-play points', BLK: 'blocks', SAVES: 'saves' };
+  const kv = (t) => { const o = {}; for (const part of String(t || '').split(';')) { const i = part.indexOf('='); if (i > 0) o[part.slice(0, i)] = part.slice(i + 1); } return o; };
+  const drivers = (t) => String(t || '').split(',').map((x) => x.trim()).filter(Boolean).map((x) => { const m = /^(.*)\s([+\-−]?\d*\.?\d+)$/.exec(x); return m ? { label: m[1], v: parseFloat(m[2].replace('−', '-')) } : null; }).filter(Boolean);
+  const pct = (v) => (num(v) ? Math.round(Number(v) * 100) + '%' : '—');
+  const propBox = (r, e) => {
+    const w = kv(e.why), m = e.mkt, word = PROP_WORD[m] || 'the stat', g = (k) => (num(w[k]) ? Number(w[k]) : null);
+    const box = el('div', 'gm-prop');
+    const steps = [];
+    const d1 = (v) => (v === null ? '' : v.toFixed(1));
+    const oppTxt = m === 'SOG' ? 'allow %v shots' : (m === 'BLK' || m === 'SAVES') ? 'take %v shots' : 'allow %v goals';
+    const teamTxt = m === 'SOG' ? 'take %v shots' : (m === 'BLK' || m === 'SAVES') ? 'allow %v shots' : 'score %v goals';
+    if (g('f_opp') !== null) steps.push([`Opponent: ${e.opp || 'they'} ${oppTxt.replace('%v', d1(g('oppv')))} a game (league ${d1(g('oppavg'))})`, g('f_opp')]);
+    if (g('f_team') !== null) steps.push([`His team: ${e.team || 'they'} ${teamTxt.replace('%v', d1(g('teamv')))} a game (league ${d1(g('teamavg'))})`, g('f_team')]);
+    if (g('f_home') !== null) steps.push([g('home') >= 0.5 ? 'Playing at home' : 'Playing on the road', g('f_home')]);
+    if (g('b2b') >= 0.5) steps.push(['Second night of a back-to-back', g('f_b2b')]);
+    if (g('ob2b') >= 0.5) steps.push(['Opponent on a back-to-back', g('f_oppb2b')]);
+    if (g('f_xg') !== null && Math.abs(g('f_xg') - 1) > 0.0005) steps.push(['His team’s expected goals tonight', g('f_xg')]);
+    const base = g('base'), mean = num(e.mean) ? Number(e.mean) : null;
+    if (base === null || mean === null) return box;
+    let run = base; const rows = steps.map(([label, f]) => { const before = run; run *= f; return { label, v: run - before, f }; });
+    const max = Math.max(0.05, ...rows.map((x) => Math.abs(x.v)));
+    const facts = m === 'SAVES'
+      ? [g('s') !== null ? `${g('s').toFixed(1)} saves a game lately` : '', g('l') ? `save % ${g('l').toFixed(3).replace(/^0/, '')}` : '', g('n') ? `${Math.round(g('n'))} starts used` : '']
+      : [g('s') !== null ? `${g('s').toFixed(2)} ${word} a game lately` : '', g('l') !== null ? `${g('l').toFixed(2)} over the longer run` : '', g('e') ? `${g('e').toFixed(2)} expected from his ice time` : '', g('toi') ? `${g('toi').toFixed(1)} min a game` + (g('pp') ? ` (${g('pp').toFixed(1)} on the power play)` : '') : '', g('n') ? `${Math.round(g('n'))} games used` : ''];
+    box.appendChild(el('div', 'gm-note', facts.filter(Boolean).join(' · ')));
+    const tot = (label, v) => { const x = el('div', 'gm-row tot'); x.append(el('span', null, label), el('span', null, ''), el('span', 'n', v.toFixed(2))); return x; };
+    box.appendChild(tot('In an average game', base));
+    for (const x of rows) { const rr = el('div', 'gm-row'); rr.append(el('span', null, x.label), bar(x.v, max, true), el('span', 'n', (Math.abs(x.v) < 0.005 ? '0.00' : (x.v > 0 ? '+' : '−') + Math.abs(x.v).toFixed(2)))); box.appendChild(rr); }
+    box.appendChild(tot('Projection', mean));
+    if (num(e.line)) box.appendChild(el('div', 'gm-note', `Line ${e.line}: the projection is ${Math.abs(mean - e.line).toFixed(2)} ${mean >= e.line ? 'above' : 'below'} it. The model’s chance of the over comes from this projection and how much ${word} vary game to game, then it is blended with the market.`));
+    return box;
+  };
+  const drawNHL = () => {
+    if (!state) return;
+    const { game } = state; const E = dash.data('explain').data || [], P = dash.data('picks').data || [];
+    let picks = P.filter((r) => r.sport === 'NHL' && r.game === game);
+    const per = state.period || picks.reduce((m, r) => (String(r.period) > m ? String(r.period) : m), '');
+    picks = picks.filter((r) => String(r.period) === String(per));
+    const gid = state.gid || (picks.find((r) => r.gid) || {}).gid || '';
+    const games = E.filter((e) => e.sport === 'NHL' && e.kind === 'game' && (gid ? e.gid === gid : e.game === game && (!per || e.date === per)));
+    const ex = games.length ? games[games.length - 1] : null;
+    const props = E.filter((e) => e.sport === 'NHL' && e.kind === 'prop' && ex && e.gid === ex.gid);
+    const [away, home] = ex ? [ex.away, ex.home] : game.split(' @ ');
+    const p0 = picks[0] || {};
+    sec.replaceChildren();
+    const back = el('button', 'sb-refresh gm-back', '← Back'); back.addEventListener('click', () => history.back()); sec.appendChild(back);
+    sec.appendChild(el('h2', null, game));
+    const dt = (ex && ex.date) || per || '';
+    const t12 = (t) => { const m = /^(\d{1,2}):(\d\d)$/.exec(t || ''); if (!m) return t || ''; const h = +m[1]; return `${h % 12 || 12}:${m[2]} ${h < 12 ? 'AM' : 'PM'} ET`; };
+    sec.appendChild(el('div', 'gm-sub', [dt ? F.fD(dt) : '', t12((ex && ex.drop) || p0.kickoff || '')].filter(Boolean).join(' · ')));
+    const tile = (k, v, s2) => { const d = el('div', 'tile'); d.append(el('div', 'k', k), el('div', 'v', v), el('div', 's', s2 || '')); return d; };
+    if (ex) {
+      const tiles = el('div', 'tiles');
+      if (num(ex.home_goals) && num(ex.away_goals)) tiles.appendChild(tile('Expected goals', `${away} ${Number(ex.away_goals).toFixed(1)} – ${home} ${Number(ex.home_goals).toFixed(1)}`, 'regulation' + (num(ex.away_shots) && num(ex.home_shots) ? ` · shots ${Math.round(ex.away_shots)} – ${Math.round(ex.home_shots)}` : '')));
+      const hw = num(ex.home_win_card) ? Number(ex.home_win_card) : (num(ex.home_win) ? Number(ex.home_win) : null);
+      if (hw !== null) tiles.appendChild(tile('Win chance', hw >= 0.5 ? `${home} ${pct(hw)}` : `${away} ${pct(1 - hw)}`, num(ex.home_win_market) ? `market has ${hw >= 0.5 ? home + ' ' + pct(ex.home_win_market) : away + ' ' + pct(1 - ex.home_win_market)}` : ''));
+      if (num(ex.total)) tiles.appendChild(tile('Total goals', Number(ex.total).toFixed(1), num(ex.total_line) ? `line ${ex.total_line}` + (num(ex.over) ? ` · over ${pct(ex.over)}` : '') : ''));
+      if (ex.home_goalie || ex.away_goalie) tiles.appendChild(tile('Goalies', `${ex.away_goalie || '?'} / ${ex.home_goalie || '?'}`, `${away}: ${ex.away_goalie_src || 'unknown'} · ${home}: ${ex.home_goalie_src || 'unknown'}`));
+      sec.appendChild(tiles);
+    }
+    // ----- bets on this game -----
+    const openP = state.open || (state.open = {});
+    if (picks.length) {
+      const card = el('div', 'card'); card.appendChild(el('h3', null, 'The model on this game'));
+      const gameBets = picks.filter((r) => !/^Prop/.test(r.market)), propBets = picks.filter((r) => /^Prop/.test(r.market));
+      const status = (r) => { const st = el('span'); if (r.result === 'W' || r.result === 'L') { st.className = 'chip ' + (r.result === 'W' ? 'win' : 'loss'); st.textContent = (r.result === 'W' ? 'Won ' : 'Lost ') + F.fU(r.profit); } else if (r.result === 'P') { st.className = 'chip'; st.textContent = 'Push'; } else st.textContent = 'Pending'; return st; };
+      const line = (r, e) => {
+        const wrap = el('div', 'gm-bet' + (e ? ' grp' : ''));
+        const top = el('div', 'gm-bet-top'); const name = el('div'); name.append(el('b', null, r.selection.replace(/\s*SOFT$/, '').replace(/\s*· proj.*$/, '')), el('span', 'gm-odds', num(r.odds) ? ' ' + F.fOdds(r.odds) : '')); if (e) name.append(el('span', 'gm-odds', openP[r.id] ? ' ▴' : ' ▾'));
+        top.append(name, status(r)); wrap.appendChild(top);
+        wrap.appendChild(el('div', 'gm-note', [r.market.replace(/^Prop · /, ''), num(r.model_prob) ? 'model ' + F.fP(r.model_prob) : '', num(r.market_prob) ? 'market ' + F.fP(r.market_prob) : '', num(r.units) ? Number(r.units).toFixed(1) + 'u' : '', e && num(e.mean) ? 'projection ' + Number(e.mean).toFixed(2) : '', r.score ? 'actual ' + r.score : ''].filter(Boolean).join(' · ')));
+        if (e) { top.addEventListener('click', () => { openP[r.id] = !openP[r.id]; draw(); }); if (openP[r.id]) wrap.appendChild(propBox(r, e)); }
+        return wrap;
+      };
+      for (const r of gameBets) card.appendChild(line(r, null));
+      if (propBets.length) { if (gameBets.length) card.appendChild(el('div', 'gm-note', 'Player props')); for (const r of propBets) card.appendChild(line(r, props.find((e) => r.pid && e.pid === r.pid && e.mkt === r.mkt) || null)); }
+      if (propBets.length && !props.length) card.appendChild(el('div', 'gm-note', 'How each prop projection was built is not in the feed for this game.'));
+      else if (propBets.length) card.appendChild(el('div', 'gm-note', 'Tap a prop with an arrow to see how its projection was built.'));
+      sec.appendChild(card);
+    }
+    // ----- why the model expects these goals -----
+    const card = el('div', 'card'); sec.appendChild(card);
+    card.appendChild(el('h3', null, 'What moves each team’s expected goals'));
+    if (!ex) { card.appendChild(el('div', 'gm-note', 'The breakdown for this game is not in the feed. It is written by the NHL dashboard export from the December 1, 2026 version on, for games on the day the model runs.')); return; }
+    const sides = [[away, ex.away_goals, drivers(ex.away_drv), ex.away_out], [home, ex.home_goals, drivers(ex.home_drv), ex.home_out]];
+    const max = Math.max(0.2, ...sides.flatMap((x) => x[2].map((d) => Math.abs(d.v))));
+    const leg = el('div', 'gm-leg'); leg.innerHTML = '<i style="background:var(--color-ok)"></i>adds goals &nbsp; <i style="background:var(--color-warn)"></i>takes goals away'; card.appendChild(leg);
+    for (const [team, goals, drv, out] of sides) {
+      const head = el('div', 'gm-row tot'); head.append(el('span', null, team), el('span', null, ''), el('span', 'n', num(goals) ? Number(goals).toFixed(2) : '')); card.appendChild(head);
+      if (!drv.length) card.appendChild(el('div', 'gm-note', 'No single factor moves this team by a noticeable amount.'));
+      for (const d of drv) { const rr = el('div', 'gm-row kid'); rr.append(el('span', null, d.label.charAt(0).toUpperCase() + d.label.slice(1)), bar(d.v, max, true), el('span', 'n', (d.v > 0 ? '+' : '−') + Math.abs(d.v).toFixed(2))); card.appendChild(rr); }
+      if (out) card.appendChild(el('div', 'gm-note', 'Out or doubtful: ' + out));
+    }
+    card.appendChild(el('div', 'gm-note', 'Each bar is how many regulation goals that factor adds to or takes from the team’s expected goals, compared with an average team in an average spot. They are the model’s own attribution and do not add up exactly to the total, because the factors multiply.' + (ex.updated ? ` Logged ${ex.updated}.` : '')));
+    const det = el('details'); det.appendChild(el('summary', null, 'What each factor means'));
+    for (const [k, v] of [['Shot volume, finishing', 'How many shots the team generates and how well it converts them.'], ['Opponent shots allowed, vs goalie', 'How many shots the opponent gives up, and how the expected starting goalie compares with an average one.'], ['Lineup xGF / xGA, line chemistry', 'Expected goals for and against of the players expected to dress, and how the current line combinations have performed together.'], ['Home ice, back-to-back', 'The home-ice edge and the cost of playing the second night of a back-to-back (or the gain when the opponent is).']]) { const pp = el('p'); pp.append(el('b', null, k + ': '), document.createTextNode(v)); det.appendChild(pp); }
+    card.appendChild(det);
+  };
+  const draw = () => { if (!state) return; if (state.sport === 'NHL') drawNHL(); else drawCFB(); };
   const close = () => {
     if (sec.hidden) return;
     sec.hidden = true; state = null;
     const cur = document.getElementById(window.bmCurrent()); if (cur) cur.hidden = false;
     window.scrollTo(0, scrollY0);
   };
-  const open = (sport, game, period) => {
+  const open = (sport, game, period, gid) => {
     scrollY0 = window.scrollY;
-    state = { sport, game, period: period || '' };
+    state = { sport, game, period: period || '', gid: gid || '' };
     const cur = document.getElementById(window.bmCurrent()); if (cur) cur.hidden = true;
     sec.hidden = false; draw(); window.scrollTo(0, 0);
     history.pushState({ bmGame: 1 }, '', '#game');
   };
   window.addEventListener('popstate', () => { if (!sec.hidden) { close(); history.replaceState(null, '', '#' + window.bmCurrent()); } });
-  document.addEventListener('click', (ev) => { const a = ev.target.closest('.bm .gm-link'); if (!a) return; ev.preventDefault(); open(a.dataset.sport, a.dataset.game, a.dataset.period); });
+  document.addEventListener('click', (ev) => { const a = ev.target.closest('.bm .gm-link'); if (!a) return; ev.preventDefault(); open(a.dataset.sport, a.dataset.game, a.dataset.period, a.dataset.gid); });
   dash.onData(() => { if (!sec.hidden) draw(); });
   window.bmGame = { open, close, draw };
 })();
