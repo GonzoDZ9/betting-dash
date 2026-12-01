@@ -1018,7 +1018,7 @@ const fillTable = (table, rows, cols, keyOf) => {
       if (c.cls) td.className = typeof c.cls === 'function' ? c.cls(r) : c.cls;
       if (c.hidden) td.hidden = true;
       if (c.html) td.replaceChildren(c.html(r)); else td.textContent = c.fmt ? c.fmt(r[c.f], r) : esc(r[c.f]);
-      if (c.f === 'game' && (r.sport === 'CFB' || r.sport === 'NHL') && td.textContent && window.bmGame) { const a = document.createElement('a'); a.className = 'gm-link'; a.href = '#game'; a.textContent = td.textContent; a.dataset.sport = r.sport; a.dataset.game = td.textContent; a.dataset.period = r.period || ''; a.dataset.gid = r.gid || ''; td.replaceChildren(a); }
+      if (c.f === 'game' && (r.sport === 'CFB' || r.sport === 'NHL' || r.sport === 'NFL') && td.textContent && window.bmGame) { const a = document.createElement('a'); a.className = 'gm-link'; a.href = '#game'; a.textContent = td.textContent; a.dataset.sport = r.sport; a.dataset.game = td.textContent; a.dataset.period = r.period || ''; a.dataset.gid = r.gid || ''; td.replaceChildren(a); }
       tr.appendChild(td);
     }
     return tr;
@@ -2814,7 +2814,118 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
     for (const [k, v] of [['Shot volume, finishing', 'How many shots the team generates and how well it converts them.'], ['Opponent shots allowed, vs goalie', 'How many shots the opponent gives up, and how the expected starting goalie compares with an average one.'], ['Lineup xGF / xGA, line chemistry', 'Expected goals for and against of the players expected to dress, and how the current line combinations have performed together.'], ['Home ice, back-to-back', 'The home-ice edge and the cost of playing the second night of a back-to-back (or the gain when the opponent is).']]) { const pp = el('p'); pp.append(el('b', null, k + ': '), document.createTextNode(v)); det.appendChild(pp); }
     card.appendChild(det);
   };
-  const draw = () => { if (!state) return; if (state.sport === 'NHL') drawNHL(); else drawCFB(); };
+  // ----- NFL -----
+  const nflStat = (mkt) => { const m = String(mkt || ''); if (/anytime_td/.test(m)) return 'atd'; if (/reception_yds|receiving_yds/.test(m)) return 'rec_yds'; if (/receptions/.test(m)) return 'rec'; if (/rush_yds/.test(m)) return 'rush_yds'; if (/rush_attempts/.test(m)) return 'carries'; if (/pass_yds/.test(m)) return 'pass_yds'; if (/pass_tds/.test(m)) return 'pass_td'; if (/pass_attempts/.test(m)) return 'pass_att'; if (/pass_completions/.test(m)) return 'comp'; if (/interceptions/.test(m)) return 'ints'; return ''; };
+  const nflChain = (r, pl, ex) => {
+    const box = el('div', 'gm-prop'); const stat = nflStat(r.mkt), g = (k) => (num(pl[k]) ? Number(pl[k]) : null);
+    const isAway = ex && pl.team === ex.away, att = ex ? (isAway ? ex.away_att_sim : ex.home_att_sim) : null, car = ex ? (isAway ? ex.away_car_sim : ex.home_car_sim) : null;
+    const rows = []; const add = (label, v, d) => { if (v !== null && v !== undefined && !isNaN(v)) rows.push([label, d === '%' ? Math.round(v * 100) + '%' : Number(v).toFixed(d === undefined ? 1 : d)]); };
+    const share = (a, b) => (num(a) && num(b) && Number(b) > 0 ? ` (${Math.round(100 * a / b)}% of them)` : '');
+    const rate = (a, b, w) => (num(a) && num(b) && Number(b) > 0 ? ` (${w(a / b)})` : '');
+    let proj = null, unit = '';
+    if (stat === 'rec' || stat === 'rec_yds') {
+      add(`${pl.team} pass attempts`, att); add('His targets' + share(g('targets'), att), g('targets')); add('Catches' + rate(g('rec'), g('targets'), (x) => Math.round(100 * x) + '% caught'), g('rec'));
+      if (stat === 'rec_yds') { add('Receiving yards' + rate(g('rec_yds'), g('rec'), (x) => x.toFixed(1) + ' a catch'), g('rec_yds')); proj = g('rec_yds'); unit = 'receiving yards'; } else { proj = g('rec'); unit = 'receptions'; }
+    } else if (stat === 'rush_yds' || stat === 'carries') {
+      add(`${pl.team} carries`, car); add('His carries' + share(g('carries'), car), g('carries'));
+      if (stat === 'rush_yds') { add('Rushing yards' + rate(g('rush_yds'), g('carries'), (x) => x.toFixed(1) + ' a carry'), g('rush_yds')); proj = g('rush_yds'); unit = 'rushing yards'; } else { proj = g('carries'); unit = 'carries'; }
+    } else if (stat === 'pass_yds' || stat === 'comp' || stat === 'pass_att' || stat === 'pass_td' || stat === 'ints') {
+      add('His pass attempts', g('pass_att')); if (stat !== 'pass_att') add('Completions' + rate(g('comp'), g('pass_att'), (x) => Math.round(100 * x) + '%'), g('comp'));
+      if (stat === 'pass_yds') { add('Passing yards' + rate(g('pass_yds'), g('comp'), (x) => x.toFixed(1) + ' a completion'), g('pass_yds')); proj = g('pass_yds'); unit = 'passing yards'; }
+      else if (stat === 'pass_td') { add('Passing touchdowns', g('pass_td'), 2); proj = g('pass_td'); unit = 'passing touchdowns'; }
+      else if (stat === 'ints') { add('Interceptions', g('ints'), 2); proj = g('ints'); unit = 'interceptions'; }
+      else { proj = g(stat); unit = stat === 'comp' ? 'completions' : 'pass attempts'; }
+    } else if (stat === 'atd') {
+      add('Rushing touchdowns a game', g('rush_td'), 2); add('Receiving touchdowns a game', g('rec_td'), 2); add('Chance he scores', g('anytime_td'), '%');
+    } else {
+      add('Targets', g('targets')); add('Receptions', g('rec')); add('Receiving yards', g('rec_yds')); add('Carries', g('carries')); add('Rushing yards', g('rush_yds')); add('Pass attempts', g('pass_att')); add('Passing yards', g('pass_yds'));
+    }
+    const facts = [pl.pos, pl.status && pl.status !== 'ACT' ? 'status ' + pl.status : '', num(pl.play_prob) && pl.play_prob < 0.985 ? Math.round(pl.play_prob * 100) + '% to play (averages include the games he sits)' : '', String(pl.qb_role) === '2' ? 'backup QB' : ''].filter(Boolean).join(' · ');
+    if (facts) box.appendChild(el('div', 'gm-note', facts));
+    for (const [label, v] of rows) { const x = el('div', 'gm-row'); x.style.gridTemplateColumns = 'minmax(0, 1fr) auto'; x.append(el('span', null, label), el('span', 'n', v)); box.appendChild(x); }
+    if (proj !== null && num(r.line)) box.appendChild(el('div', 'gm-note', `Line ${r.line}: the simulation averages ${proj.toFixed(1)} ${unit}, ${Math.abs(proj - r.line).toFixed(1)} ${proj >= r.line ? 'above' : 'below'} it. Each step is an average over the simulated games.`));
+    if (!rows.length) box.appendChild(el('div', 'gm-note', 'No projection row for this player in the feed.'));
+    return box;
+  };
+  const drawNFL = () => {
+    if (!state) return;
+    const { game } = state; const E = dash.data('explain').data || [], P = dash.data('picks').data || [];
+    let picks = P.filter((r) => r.sport === 'NFL' && r.game === game);
+    const per = state.period || String(picks.reduce((m, r) => Math.max(m, Number(r.period) || 0), 0) || '');
+    picks = picks.filter((r) => String(r.period) === String(per));
+    const games = E.filter((e) => e.sport === 'NFL' && e.kind === 'game' && e.game === game && (!per || String(e.week) === String(per)));
+    const ex = games.length ? games[games.length - 1] : null;
+    const players = ex ? E.filter((e) => e.sport === 'NFL' && e.kind === 'player' && e.gid === ex.gid) : [];
+    const [away, home] = ex ? [ex.away, ex.home] : game.split(' @ ');
+    const p0 = picks[0] || {};
+    sec.replaceChildren();
+    const back = el('button', 'sb-refresh gm-back', '← Back'); back.addEventListener('click', () => history.back()); sec.appendChild(back);
+    sec.appendChild(el('h2', null, game));
+    const t12 = (t) => { const m = /^(\d{1,2}):(\d\d)$/.exec(t || ''); if (!m) return t || ''; const h = +m[1]; return `${h % 12 || 12}:${m[2]} ${h < 12 ? 'AM' : 'PM'} ET`; };
+    sec.appendChild(el('div', 'gm-sub', [per ? 'Week ' + per : '', p0.date ? F.fD(p0.date) : (ex && ex.kick ? F.fD(ex.kick) : ''), t12(p0.kickoff || (ex && ex.kick ? ex.kick.slice(11, 16) : '')), ex && ex.away_qb ? `${ex.away_qb} vs ${ex.home_qb}` : '', (picks.find((r) => r.score && /\d/.test(r.score) && !/^Prop/.test(r.market)) || {}).score ? 'Final: ' + picks.find((r) => r.score && !/^Prop/.test(r.market)).score : ''].filter(Boolean).join(' · ')));
+    const tile = (k, v, s2) => { const d = el('div', 'tile'); d.append(el('div', 'k', k), el('div', 'v', v), el('div', 's', s2 || '')); return d; };
+    const sc = (a, h) => `${away} ${Number(a).toFixed(1)} – ${home} ${Number(h).toFixed(1)}`;
+    const spreadTxt = (sp) => (Math.abs(sp) < 0.05 ? 'Pick’em' : `${sp < 0 ? home : away} −${Math.abs(sp).toFixed(1)}`);
+    if (ex) {
+      const tiles = el('div', 'tiles');
+      if (num(ex.model_away) && num(ex.model_home)) tiles.appendChild(tile('Model’s own score', sc(ex.model_away, ex.model_home), `${spreadTxt(ex.model_away - ex.model_home)} · total ${(Number(ex.model_away) + Number(ex.model_home)).toFixed(1)}`));
+      if (num(ex.mkt_spread_home) && num(ex.mkt_total)) tiles.appendChild(tile('Market', `${spreadTxt(Number(ex.mkt_spread_home))}`, `total ${ex.mkt_total}` + (ex.mkt_centre ? ` · centre: ${ex.mkt_centre}` : '')));
+      if (num(ex.proj_away) && num(ex.proj_home)) tiles.appendChild(tile('Simulated score', sc(ex.proj_away, ex.proj_home), [num(ex.fair_spread_home) ? 'fair ' + spreadTxt(Number(ex.fair_spread_home)) : '', num(ex.fair_total) ? 'fair total ' + ex.fair_total : ''].filter(Boolean).join(' · ')));
+      if (num(ex.p_home_win)) { const hw = Number(ex.p_home_win); tiles.appendChild(tile('Win chance', hw >= 0.5 ? `${home} ${Math.round(hw * 100)}%` : `${away} ${Math.round((1 - hw) * 100)}%`, [num(ex.p_home_cover) ? `${home} covers ${Math.round(ex.p_home_cover * 100)}%` : '', num(ex.p_over) ? `over ${Math.round(ex.p_over * 100)}%` : ''].filter(Boolean).join(' · '))); }
+      sec.appendChild(tiles);
+    }
+    // ----- bets and priced markets -----
+    const openP = state.open || (state.open = {});
+    if (picks.length) {
+      const card = el('div', 'card'); card.appendChild(el('h3', null, 'The model on this game'));
+      const status = (r) => { const st = el('span'); if (r.result === 'W' || r.result === 'L') { st.className = 'chip ' + (r.result === 'W' ? 'win' : 'loss'); st.textContent = (r.result === 'W' ? 'Won' : 'Lost') + (r.bet ? ' ' + F.fU(r.profit) : ''); } else if (r.result === 'P') { st.className = 'chip'; st.textContent = 'Push'; } else if (r.bet) { st.className = 'chip good'; st.textContent = num(r.units) && r.units > 0 ? Number(r.units).toFixed(1) + 'u bet' : 'Qualifies'; } else st.textContent = ''; return st; };
+      const line = (r, pl) => {
+        const wrap = el('div', 'gm-bet' + (pl ? ' grp' : ''));
+        const top = el('div', 'gm-bet-top'); const name = el('div'); name.append(el('b', null, r.selection), el('span', 'gm-odds', num(r.odds) ? ' ' + F.fOdds(r.odds) : '')); if (pl) name.append(el('span', 'gm-odds', openP[r.id] ? ' ▴' : ' ▾'));
+        top.append(name, status(r)); wrap.appendChild(top);
+        wrap.appendChild(el('div', 'gm-note', [r.market.replace(/^Prop · /, ''), num(r.model_prob) ? 'model ' + F.fP(r.model_prob) : '', num(r.market_prob) ? 'market ' + F.fP(r.market_prob) : '', r.limit || '', r.limit_status || '', r.score && /^Prop/.test(r.market) ? 'actual ' + r.score : ''].filter(Boolean).join(' · ')));
+        if (pl) { top.addEventListener('click', () => { openP[r.id] = !openP[r.id]; draw(); }); if (openP[r.id]) wrap.appendChild(nflChain(r, pl, ex)); }
+        return wrap;
+      };
+      const gameRows = picks.filter((r) => !/^Prop/.test(r.market)), propRows = picks.filter((r) => /^Prop/.test(r.market));
+      for (const r of gameRows) card.appendChild(line(r, null));
+      const bets = propRows.filter((r) => r.bet), rest = propRows.filter((r) => !r.bet);
+      const shown = state.allProps ? bets.concat(rest) : bets;
+      if (propRows.length) card.appendChild(el('div', 'gm-note', `Player props: ${bets.length} that qualify or were bet` + (rest.length ? `, ${rest.length} more priced` : '')));
+      for (const r of shown) card.appendChild(line(r, players.find((e) => r.pid && e.pid === r.pid) || null));
+      if (rest.length) { const b = el('button', 'sb-refresh', state.allProps ? 'Show only the bets' : `Show all ${propRows.length} priced props`); b.style.marginTop = 'var(--cds-gap-sm)'; b.addEventListener('click', () => { state.allProps = !state.allProps; draw(); }); card.appendChild(b); }
+      if (propRows.length) card.appendChild(el('div', 'gm-note', players.length ? 'Tap a prop with an arrow to see how the simulation gets to its number.' : 'How each prop projection is built is not in the feed for this game.'));
+      sec.appendChild(card);
+    }
+    // ----- what each team's model score is made of -----
+    const card = el('div', 'card'); sec.appendChild(card);
+    card.appendChild(el('h3', null, 'What each team’s model score is made of'));
+    if (!ex) { card.appendChild(el('div', 'gm-note', 'The breakdown for this game is not in the feed. The NFL dashboard export sends the last five weeks from the December 1, 2026 version on.')); return; }
+    const w = kv(ex.why), g = (k) => (num(w[k]) ? Number(w[k]) : 0);
+    if (!ex.why) {
+      card.appendChild(el('div', 'gm-note', (ex.adjustments ? 'Adjustments the model logged: ' + ex.adjustments.replace(/ \| /g, ' · ') + '. ' : '') + 'The point-by-point breakdown starts with games run after the December 1, 2026 simulation module is imported.'));
+    } else {
+      const sides = [
+        [away, ex.model_away, [[`${away} offense`, g('off_a')], [`${home} defense`, g('def_h')], ['Playing on the road', -g('hfa') / 2], ['Rest', -g('rest') / 2], ['Travel', -g('travel')], ['Weather', g('wx') / 2], ['Quarterback', g('qb_a')], ['Skill-player injuries', g('inj_a')], ['Manual adjustment', g('ov_a')]]],
+        [home, ex.model_home, [[`${home} offense`, g('off_h')], [`${away} defense`, g('def_a')], ['Home field', g('hfa') / 2], ['Rest', g('rest') / 2], ['Weather', g('wx') / 2], ['Quarterback', g('qb_h')], ['Skill-player injuries', g('inj_h')], ['Manual adjustment', g('ov_h')]]],
+      ];
+      const max = Math.max(1, ...sides.flatMap((x) => x[2].map((d) => Math.abs(d[1]))));
+      const leg = el('div', 'gm-leg'); leg.innerHTML = '<i style="background:var(--color-ok)"></i>adds points &nbsp; <i style="background:var(--color-warn)"></i>takes points away'; card.appendChild(leg);
+      for (const [team, total, rows] of sides) {
+        const head = el('div', 'gm-row tot'); head.append(el('span', null, team), el('span', null, ''), el('span', 'n', num(total) ? Number(total).toFixed(1) : '')); card.appendChild(head);
+        const base = el('div', 'gm-row kid'); base.append(el('span', null, 'League-average team'), el('span', null, ''), el('span', 'n', g('lg').toFixed(1))); card.appendChild(base);
+        let sum = g('lg');
+        for (const [label, v] of rows) { sum += v; if (Math.abs(v) < 0.05) continue; const rr = el('div', 'gm-row kid'); rr.append(el('span', null, label), bar(v, max, true), el('span', 'n', (v > 0 ? '+' : '−') + Math.abs(v).toFixed(1))); card.appendChild(rr); }
+        if (num(total) && Math.abs(sum - total) >= 0.15) { const rr = el('div', 'gm-row kid'); rr.append(el('span', null, 'Minimum score floor and rounding'), bar(total - sum, max, true), el('span', 'n', f1(total - sum))); card.appendChild(rr); }
+      }
+      card.appendChild(el('div', 'gm-note', 'Points added to or taken from a league-average team’s score. A defense that allows fewer points than average shows as taking points from the other team.'));
+    }
+    if (num(ex.sim_in_away) && num(ex.sim_in_home)) {
+      const a = Math.round(g('aside') * 100), t = Math.round(g('atot') * 100);
+      card.appendChild(el('div', 'gm-note', (ex.why && g('mkt') ? `The simulation is then centred on the market: ${a}% of the way for the margin and ${t}% for the total` + (ex.mkt_centre ? ` (${ex.mkt_centre})` : '') + '. ' : 'The simulation is then centred toward the market line. ') + `It starts from ${sc(ex.sim_in_away, ex.sim_in_home)}; the model’s own ratings shape the spread of outcomes and the player numbers around that.` + (ex.weather ? ` Weather: ${ex.weather}.` : '')));
+    }
+  };
+  const draw = () => { if (!state) return; if (state.sport === 'NHL') drawNHL(); else if (state.sport === 'NFL') drawNFL(); else drawCFB(); };
   const close = () => {
     if (sec.hidden) return;
     sec.hidden = true; state = null;
