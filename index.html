@@ -2516,19 +2516,98 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
   const wl = (w, l) => (w + l ? `${w}-${l}` : '0-0');
   const uTT = (w, l) => w * (100 / 110) - l;
   const pct = (w, l) => { if (!(w + l)) return 'no graded picks yet'; const u = uTT(w, l); return `${Math.round(100 * w / (w + l))}% hit · ${u >= 0 ? '+' : '−'}${Math.abs(u).toFixed(1)}u · ROI ${u >= 0 ? '+' : '−'}${Math.abs(100 * u / (w + l)).toFixed(1)}%`; };
+  // ---- live results (Dec 2 2026): while the dashboard is open, finished recommendations are graded here, in the browser, ----
+  // from the stats site's player pages read through the Cloudflare relay (/tt/player/<slug>.data). They are kept in this
+  // browser and merged into the feed's record (TRK) until the daily pull grades them itself.
+  const TT_RELAY = 'https://nhl-relay.bryangonzalez1868.workers.dev/tt/player/';
+  let live = {}, trkCache = null, trkVer = 0, trkAt = -1, trkFeed = null, grading = false, relayOff = 0, liveAt = 0, bursts = 0; const tried = {};
+  try { live = JSON.parse(localStorage.getItem('tt-live.v1') || '{}') || {}; const old = Date.now() / 1000 - 5 * 86400; for (const k of Object.keys(live)) if (!Array.isArray(live[k]) || live[k][1] < old) delete live[k]; } catch (e) { live = {}; }
+  const TRK = () => {
+    if (!feed) return {};
+    if (trkCache && trkAt === trkVer && trkFeed === feed) return trkCache;
+    const base = feed.track || {}; const seen = new Set(); for (const r of base.recent || []) { seen.add(r.ts + '|' + r.a); seen.add(r.ts + '|' + r.b); }
+    const add = [], gone = [];
+    for (const m of feed.matches || []) { const lv = live[m.id]; if (!lv || !m.rec || !Object.keys(m.rec).length || seen.has(m.ts + '|' + m.a.name)) continue; gone.push(m); if (lv[0] !== 'void') add.push({ ts: m.ts, lg: m.lg, a: m.a.name, b: m.b.name, tot: lv[0], recs: m.rec, live: true }); }
+    trkAt = trkVer; trkFeed = feed;
+    if (!gone.length) { trkCache = base; return base; }
+    const days = JSON.parse(JSON.stringify(base.days || {})), split = base.split && Object.keys(base.split).length ? JSON.parse(JSON.stringify(base.split)) : null, open = (base.open || []).slice();
+    for (const m of gone) { const sig = JSON.stringify(m.rec); const i = open.findIndex((q) => q.ts === m.ts && JSON.stringify(q.recs) === sig); if (i >= 0) open.splice(i, 1); }
+    for (const r of add) {
+      const d = new Date(r.ts * 1000).toISOString().slice(0, 10), dd = days[d] || (days[d] = {});
+      for (const [k, side] of Object.entries(r.recs)) {
+        const won = (r.tot > Number(k)) === (side === 'O'); const wl = dd[k] || (dd[k] = [0, 0]); wl[won ? 0 : 1] += 1;
+        if (split) { const lg = split[r.lg] || (split[r.lg] = {}); const v = lg[k] || (lg[k] = [0, 0, 0, 0]); v[(side === 'O' ? 0 : 2) + (won ? 0 : 1)] += 1; }
+      }
+    }
+    trkCache = { ...base, days, split: split || base.split, open, recent: add.concat(base.recent || []).sort((x, y) => y.ts - x.ts) };
+    return trkCache;
+  };
+  // the site's page-data format: a flat array of cross-referenced values (same decoding as tt_engine.py)
+  const ttDecode = (text) => {
+    const arr = JSON.parse(text), memo = new Map();
+    const val = (i) => {
+      if (!Number.isInteger(i) || i < 0) return null;
+      if (memo.has(i)) return memo.get(i);
+      const v = arr[i];
+      if (Array.isArray(v)) { if (v.length && typeof v[0] === 'string') { memo.set(i, null); return null; } const out = []; memo.set(i, out); for (const x of v) out.push(val(x)); return out; }
+      if (v && typeof v === 'object') { const out = {}; memo.set(i, out); for (const [k, ref] of Object.entries(v)) out[arr[parseInt(k.slice(1), 10)]] = val(ref); return out; }
+      memo.set(i, v); return v;
+    };
+    return val(0);
+  };
+  const ttResult = (page, oppId, ts) => {
+    let best = null;
+    for (const m of (page && page.recentMatches) || []) { if (String(m.opponentId) !== String(oppId)) continue; const gap = Math.abs((m.timestamp || 0) - ts); if (gap <= 3 * 3600 && (!best || gap < best[0])) best = [gap, m]; }
+    if (!best) return null;
+    const sets = best[1].sets || [], w = sets.filter((x) => (x.player || 0) > (x.opponent || 0)).length;
+    if (Math.max(w, sets.length - w) !== 3) return 'void';
+    return sets.reduce((a, x) => a + (x.player || 0) + (x.opponent || 0), 0);
+  };
+  const slugOf = (pl) => pl.slug || String(pl.name || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  const gradeLive = async () => {
+    if (grading || !feed || feed.v !== 2 || document.hidden || Date.now() < relayOff) return;
+    grading = true; let changed = false, reads = 0;
+    try {
+      const now = Date.now() / 1000, k = barKey(), seen = new Set(); for (const r of (feed.track || {}).recent || []) seen.add(r.ts + '|' + r.a);
+      const cand = (feed.matches || []).filter((m) => m.rec && Object.keys(m.rec).length && m.ts < now - 20 * 60 && m.ts > now - 2 * 86400 && !live[m.id] && !seen.has(m.ts + '|' + m.a.name)
+        && Date.now() - (tried[m.id] || 0) > (now - m.ts > 3 * 3600 ? 30 : 4) * 60000)
+        .sort((x, y) => ((y.rec[k] ? 1 : 0) - (x.rec[k] ? 1 : 0)) || (y.ts - x.ts));
+      for (const m of cand) {
+        if (reads >= 24) break;
+        const ids = String(m.id).split('-'); let res = null;
+        for (const [pl, opp] of [[m.a, ids[1]], [m.b, ids[0]]]) {
+          reads += 1;
+          const r = await fetch(TT_RELAY + slugOf(pl) + '.data');
+          if (r.status === 404 && !(r.headers.get('Content-Type') || '').includes('json')) { relayOff = Date.now() + 30 * 60000; throw new Error('relay has no table tennis route'); }
+          if (!r.ok) continue;
+          let page = null; try { page = ((ttDecode(await r.text()) || {})['routes/player'] || {}).data || null; } catch (e) { page = null; }
+          res = ttResult(page, opp, m.ts); if (res !== null) break;
+        }
+        tried[m.id] = Date.now();
+        if (res !== null) { live[m.id] = [res, m.ts]; changed = true; }
+        await new Promise((ok) => setTimeout(ok, 200));
+      }
+      liveAt = Date.now();
+      // a backlog (the page was just opened): keep going in short rounds, three at most, instead of waiting 5 minutes
+      if (reads >= 24 && bursts < 3) { bursts += 1; setTimeout(gradeLive, 20000); } else if (reads < 24) bursts = 0;
+    } catch (e) { /* relay not reachable or not updated yet: the feed's own results still show */ }
+    grading = false;
+    if (changed) { try { localStorage.setItem('tt-live.v1', JSON.stringify(live)); } catch (e) { /* no storage */ } trkVer += 1; render(); if (window.bmDraw && window.bmCurrent && window.bmCurrent() === 'overview') window.bmDraw(); if (window.bmScoreboard) window.bmScoreboard.render(); }
+    else if (liveAt && !$('tt').hidden) render();
+  };
   // ---- recommendation performance at the chosen bar: hit rate by league and for overs / unders ----
   // Counts come from the feed's split (league -> bar -> [over W, over L, under W, under L]) once the engine sends it;
   // until then they are counted here from the graded picks in the feed, from the day the current rule took effect.
   const RULE_TS = 1795889653, RULE_SINCE = '2026-11-28';
   const perfCounts = () => {
-    const tr = feed.track || {}, k = barKey(), out = {};
+    const tr = TRK() || {}, k = barKey(), out = {};
     if (tr.split && Object.keys(tr.split).length) { for (const lg of Object.keys(tr.split)) { const v = tr.split[lg][k]; if (v) out[lg] = v.slice(); } return out; }
     for (const r of tr.recent || []) { if (r.ts < RULE_TS) continue; const side = r.recs && r.recs[k]; if (!side) continue; const won = (r.tot > bar) === (side === 'O'); const v = out[r.lg] || (out[r.lg] = [0, 0, 0, 0]); v[(side === 'O' ? 0 : 2) + (won ? 0 : 1)] += 1; }
     return out;
   };
   const drawPerf = () => {
     const host = $('tt-perf'); if (!host) return;
-    const c = perfCounts(), k = barKey(), tr = feed.track || {};
+    const c = perfCounts(), k = barKey(), tr = TRK() || {};
     const cell = (w, l) => { const n = w + l; if (!n) return '<td class="num">—</td>'; const h = w / n; return `<td class="num">${w}-${l}<br><small class="${n >= 10 ? (h >= 0.524 ? 'hit-good' : 'hit-bad') : ''}">${Math.round(100 * h)}%</small></td>`; };
     const row = (name, v, cls) => `<tr${cls ? ' class="' + cls + '"' : ''}><td>${esc(name)}</td>${cell(v[0] + v[2], v[1] + v[3])}${cell(v[0], v[1])}${cell(v[2], v[3])}</tr>`;
     const leagues = Object.keys(c).sort((x, y) => (c[y].reduce((a, b) => a + b, 0) - c[x].reduce((a, b) => a + b, 0)));
@@ -2545,7 +2624,7 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
     host.querySelector('#tt-perf-note').textContent = `Wins-losses and hit rate of the recommendations at ${k}, graded since ${since.slice(5).replace('-', '/')} (when the current recommendation rule took effect). Slide the bar to see any other number. At −110 a bet needs 52.4% to break even; rates are colored once a cell has 10 or more picks.`;
   };
   const record = () => {
-    const tr = feed.track || { days: {}, recent: [], open: [] };
+    const tr = TRK() || { days: {}, recent: [], open: [] };
     const k = barKey();
     const sum = (from) => Object.entries(tr.days || {}).reduce((acc, [d, v]) => { if (d >= from && v[k]) { acc[0] += v[k][0]; acc[1] += v[k][1]; } return acc; }, [0, 0]);
     const day = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
@@ -2557,7 +2636,7 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
     $('tt-tiles').innerHTML = tile(`Record at ${k}`, wl(all[0], all[1]), pct(all[0], all[1]) + (tr.since ? ' · since ' + tr.since.slice(5) : ''))
       + tile('Last 7 days', wl(wk[0], wk[1]), pct(wk[0], wk[1]))
       + tile('Last 30 days', wl(mo[0], mo[1]), pct(mo[0], mo[1]))
-      + tile('Open picks', String(pending.length), live ? live + ' started, awaiting result' : 'graded within about 15 minutes of finishing');
+      + tile('Open picks', String(pending.length), live ? live + ' started, awaiting result' : 'results are checked every 5 minutes while the dashboard is open');
     drawPerf();
     const rec = (tr.recent || []).filter((r) => r.recs && r.recs[k]);
     $('tt-results').hidden = rec.length === 0;
@@ -2587,13 +2666,14 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
     st.innerHTML = `Matches updated ${gen.toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`
       + (age > 30 ? ' <span class="bad">(more than a day old)</span>' : '')
       + (chk && !isNaN(chk) && chk > gen ? ` · results checked ${chk.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : '')
+      + (liveAt ? ` · live results checked ${new Date(liveAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : '')
       + ` · ${up.length} upcoming match${up.length === 1 ? '' : 'es'} · ${recs} recommended at ${barKey()} · showing ${Math.min(shown, r.length)} of ${r.length}`;
     $('tt-empty').hidden = r.length > 0;
     $('tt-grid').innerHTML = r.slice(0, shown).map(card).join('');
     $('tt-more').hidden = r.length <= shown;
     $('tt-more').textContent = `Show ${Math.min(PAGE, r.length - shown)} more`;
   };
-  const load = () => fetch('tt_dash.json?t=' + Date.now(), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => { feed = d; failed = false; render(); if (window.bmDraw && window.bmCurrent && window.bmCurrent() === 'overview') window.bmDraw(); if (window.bmScoreboard) window.bmScoreboard.render(); }).catch(() => { failed = !feed; render(); });
+  const load = () => fetch('tt_dash.json?t=' + Date.now(), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => { feed = d; failed = false; render(); gradeLive(); if (window.bmDraw && window.bmCurrent && window.bmCurrent() === 'overview') window.bmDraw(); if (window.bmScoreboard) window.bmScoreboard.render(); }).catch(() => { failed = !feed; render(); });
   const reset = () => { shown = PAGE; render(); };
   sel.addEventListener('change', () => { bar = Number(sel.value); try { localStorage.setItem('tt-bar', sel.value); } catch (e) { /* no storage */ } reset(); if (window.bmScoreboard) window.bmScoreboard.render(); });
   $('tt-leagues').addEventListener('click', (e) => { const b = e.target.closest('button[data-lg]'); if (!b) return; league = b.dataset.lg; $('tt-leagues').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); reset(); });
@@ -2642,16 +2722,16 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
     });
   };
   const ovRecord = (keep) => {
-    const tr = (feed && feed.track) || {}; const k = barKey(); let w = 0, l = 0;
+    const tr = (feed && TRK()) || {}; const k = barKey(); let w = 0, l = 0;
     for (const [d, v] of Object.entries(tr.days || {})) if (v[k] && keep(d)) { w += v[k][0]; l += v[k][1]; }
     return { w, l, open: (tr.open || []).filter((p) => p.recs && p.recs[k]).length };
   };
   // wins and losses per day at the current bar, oldest first: [[date, w, l], ...]
-  const ovDays = (keep) => { const tr = (feed && feed.track) || {}; const k = barKey(); return Object.entries(tr.days || {}).filter(([d, v]) => v[k] && keep(d)).map(([d, v]) => [d, v[k][0], v[k][1]]).sort((a, b) => (a[0] < b[0] ? -1 : 1)); };
+  const ovDays = (keep) => { const tr = (feed && TRK()) || {}; const k = barKey(); return Object.entries(tr.days || {}).filter(([d, v]) => v[k] && keep(d)).map(([d, v]) => [d, v[k][0], v[k][1]]).sort((a, b) => (a[0] < b[0] ? -1 : 1)); };
   // recommendations at the current bar for one local date, for the Scores tab: graded ones (kept 4 days) plus those still to be settled
   const sbPicks = (iso) => {
     if (!feed || feed.v !== 2) return [];
-    const k = barKey(), tr = feed.track || {}, now = Date.now() / 1000, out = [], seen = new Set();
+    const k = barKey(), tr = TRK() || {}, now = Date.now() / 1000, out = [], seen = new Set();
     const loc = (ts) => { const d = new Date(ts * 1000); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
     for (const r of tr.recent || []) {
       seen.add(r.ts + '|' + r.a); seen.add(r.ts + '|' + r.b);
@@ -2664,7 +2744,8 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
     }
     return out;
   };
-  setInterval(() => { if (!$('tt').hidden && !document.hidden) load(); }, 5 * 60 * 1000);
+  setInterval(() => { if (document.hidden) return; if (!$('tt').hidden) load(); else gradeLive(); }, 5 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && liveAt && Date.now() - liveAt > 4 * 60000) gradeLive(); });
   window.bmTT = { picksText, scores: sbPicks, render, load, ready: () => !!feed && feed.v === 2, bar: barKey, picks: ovPicks, record: ovRecord, days: ovDays, updated: () => feed.generated_at };
 })();
 </script>

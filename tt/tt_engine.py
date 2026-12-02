@@ -453,7 +453,7 @@ def main():
                 track["open"].append(p)
                 open_by_key[key] = p
         matches.append({"id": key, "ts": m["ts"], "lg": m["lg"],
-                        "a": {"name": a_name, "t": ta}, "b": {"name": b_name, "t": tb},
+                        "a": {"name": a_name, "slug": a_slug, "t": ta}, "b": {"name": b_name, "slug": b_slug, "t": tb},
                         "h": ht, "rec": recs})
 
     # keep 120 days of daily records
