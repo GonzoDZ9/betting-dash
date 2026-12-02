@@ -410,6 +410,7 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); }
     <span class="sb-sports" role="group" aria-label="Show" id="tt-show" style="margin-left: 0"><button data-show="all" aria-pressed="true">All</button><button data-show="rec" aria-pressed="false">Recommended</button><button data-show="over" aria-pressed="false">Over</button><button data-show="under" aria-pressed="false">Under</button></span>
     <select id="tt-sort" aria-label="Sort"><option value="time">Sort: start time</option><option value="strength">Sort: strongest rate</option><option value="gap">Sort: biggest average gap</option></select>
     <input type="search" id="tt-q" placeholder="Player" aria-label="Find a player">
+    <button class="sb-refresh" id="tt-copy" type="button">Copy recommended picks</button>
   </div>
   <div class="tiles" id="tt-tiles"></div>
   <details class="tt-results" id="tt-results"><summary>Recent graded recommendations at this bar</summary><div class="scroll"><table><thead><tr><th>Match</th><th>Pick</th><th class="num">Total</th><th>Result</th></tr></thead><tbody id="tt-results-body"></tbody></table></div></details>
@@ -2555,6 +2556,35 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
   const reset = () => { shown = PAGE; render(); };
   sel.addEventListener('change', () => { bar = Number(sel.value); try { localStorage.setItem('tt-bar', sel.value); } catch (e) { /* no storage */ } reset(); if (window.bmScoreboard) window.bmScoreboard.render(); });
   $('tt-leagues').addEventListener('click', (e) => { const b = e.target.closest('button[data-lg]'); if (!b) return; league = b.dataset.lg; $('tt-leagues').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); reset(); });
+  // ---- copy the recommended picks (upcoming matches, chosen bar and league) as plain text for a message or note ----
+  // The limit is the furthest number the rule still recommends on that side: an over is good up to it, an under down to it.
+  const limitOf = (m, side) => { const rec = m.rec || {}; let lim = bar; for (let b = bar + (side === 'O' ? 1 : -1); b >= 62.5 && b <= 80.5; b += (side === 'O' ? 1 : -1)) { if (rec[b.toFixed(1)] === side) lim = b; else break; } return lim; };
+  const picksText = () => {
+    if (!feed || feed.v !== 2) return { n: 0, text: '' };
+    const list = upcoming().filter((m) => m.ts > Date.now() / 1000 && recOf(m) && (league === 'ALL' || m.lg === league)).sort((x, y) => x.ts - y.ts);
+    const today = new Date().toDateString();
+    const when = (ts) => { const d = new Date(ts * 1000); const t = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); return d.toDateString() === today ? t : d.toLocaleDateString('en-US', { weekday: 'short' }) + ' ' + t; };
+    const blocks = list.map((m) => {
+      const side = recOf(m), lim = limitOf(m, side), over = side === 'O';
+      const edge = over ? lim >= 80.5 : lim <= 62.5;
+      const tail = `${over ? 'up to' : 'down to'} ${lim.toFixed(1)}${edge ? (over ? ' or higher' : ' or lower') : ''}`;
+      return `${m.a.name} vs ${m.b.name}\n${when(m.ts)}\n${over ? 'Over' : 'Under'} ${barKey()}, bet ${tail}`;
+    });
+    const head = `Table tennis picks at ${barKey()}` + (league === 'ALL' ? '' : ` (${league})`) + ` · ${list.length} recommended`;
+    return { n: list.length, text: [head, ...blocks].join('\n\n') };
+  };
+  const copyText = async (text) => {
+    try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; } } catch (e) { /* fall through to the older way */ }
+    const ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'absolute'; ta.style.left = '-9999px'; document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+    let ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } ta.remove(); return ok;
+  };
+  $('tt-copy').addEventListener('click', async () => {
+    const btn = $('tt-copy'), label = 'Copy recommended picks'; const { n, text } = picksText();
+    if (!n) { btn.textContent = 'No recommended picks to copy'; setTimeout(() => { btn.textContent = label; }, 2500); return; }
+    const ok = await copyText(text);
+    btn.textContent = ok ? `Copied ${n} pick${n === 1 ? '' : 's'}` : 'Could not copy';
+    setTimeout(() => { btn.textContent = label; }, 2500);
+  });
   $('tt-show').addEventListener('click', (e) => { const b = e.target.closest('button[data-show]'); if (!b) return; show = b.dataset.show; $('tt-show').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); reset(); });
   $('tt-sort').addEventListener('change', reset);
   $('tt-q').addEventListener('input', reset);
@@ -2593,7 +2623,7 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
     }
     return out;
   };
-  window.bmTT = { scores: sbPicks, render, load, ready: () => !!feed && feed.v === 2, bar: barKey, picks: ovPicks, record: ovRecord, days: ovDays, updated: () => feed.generated_at };
+  window.bmTT = { picksText, scores: sbPicks, render, load, ready: () => !!feed && feed.v === 2, bar: barKey, picks: ovPicks, record: ovRecord, days: ovDays, updated: () => feed.generated_at };
 })();
 </script>
 <script>
