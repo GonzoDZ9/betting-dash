@@ -1,0 +1,32 @@
+name: Table tennis results (every 15 minutes)
+# Light pass between the daily pulls: reads only the pages of recommended matches that
+# should have finished, settles them, and updates the record in tt_dash.json.
+# It commits only when something was settled. The match list is built by tt-daily.yml.
+on:
+  schedule:
+    - cron: '3,18,33,48 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: tt-daily            # never runs at the same time as the daily pull
+  cancel-in-progress: false
+jobs:
+  grade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Settle finished recommendations
+        run: |
+          # do nothing until the engine that understands --grade is in the repo
+          grep -q -- '--grade' tt/tt_engine.py || { echo "engine has no results-only mode yet"; exit 0; }
+          python3 tt/tt_engine.py --grade
+      - name: Publish
+        run: |
+          git config user.name "tt-engine"
+          git config user.email "actions@users.noreply.github.com"
+          git add tt_dash.json tt/track.json
+          git diff --cached --quiet && exit 0
+          git commit -m "table tennis results $(date -u '+%Y-%m-%d %H:%M')"
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
