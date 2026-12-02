@@ -2555,9 +2555,11 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
     };
     return val(0);
   };
-  const ttResult = (page, oppId, ts) => {
+  // oppIds: the two player ids of the match (the feed's match id holds them in sorted order, not as player A then B);
+  // on either player's own page the opponent is whichever of the two is not him.
+  const ttResult = (page, oppIds, ts) => {
     let best = null;
-    for (const m of (page && page.recentMatches) || []) { if (String(m.opponentId) !== String(oppId)) continue; const gap = Math.abs((m.timestamp || 0) - ts); if (gap <= 3 * 3600 && (!best || gap < best[0])) best = [gap, m]; }
+    for (const m of (page && page.recentMatches) || []) { if (!oppIds.includes(String(m.opponentId))) continue; const gap = Math.abs((m.timestamp || 0) - ts); if (gap <= 3 * 3600 && (!best || gap < best[0])) best = [gap, m]; }
     if (!best) return null;
     const sets = best[1].sets || [], w = sets.filter((x) => (x.player || 0) > (x.opponent || 0)).length;
     if (Math.max(w, sets.length - w) !== 3) return 'void';
@@ -2574,14 +2576,14 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
         .sort((x, y) => ((y.rec[k] ? 1 : 0) - (x.rec[k] ? 1 : 0)) || (y.ts - x.ts));
       for (const m of cand) {
         if (reads >= 24) break;
-        const ids = String(m.id).split('-'); let res = null;
-        for (const [pl, opp] of [[m.a, ids[1]], [m.b, ids[0]]]) {
+        const ids = String(m.id).split('-').slice(0, 2); let res = null;
+        for (const pl of [m.a, m.b]) {
           reads += 1;
           const r = await fetch(TT_RELAY + slugOf(pl) + '.data');
           if (r.status === 404 && !(r.headers.get('Content-Type') || '').includes('json')) { relayOff = Date.now() + 30 * 60000; throw new Error('relay has no table tennis route'); }
           if (!r.ok) continue;
           let page = null; try { page = ((ttDecode(await r.text()) || {})['routes/player'] || {}).data || null; } catch (e) { page = null; }
-          res = ttResult(page, opp, m.ts); if (res !== null) break;
+          res = ttResult(page, ids, m.ts); if (res !== null) break;
         }
         tried[m.id] = Date.now();
         if (res !== null) { live[m.id] = [res, m.ts]; changed = true; }
