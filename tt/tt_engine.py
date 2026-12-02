@@ -2,7 +2,7 @@
 
 Two modes:
   python tt/tt_engine.py           full pull, once a day (about 2,000 page reads)
-  python tt/tt_engine.py --grade   results only, every 15 minutes: reads just the
+  python tt/tt_engine.py --grade   results only, every few minutes: reads just the
                                    pages of recommended matches that should have
                                    finished, and settles them (a handful of reads)
 
@@ -39,6 +39,7 @@ ROOT = os.path.dirname(HERE)
 CACHE = os.path.join(HERE, "players.json")
 OUTFILE = os.path.join(ROOT, "tt_dash.json")
 TRACK = os.path.join(HERE, "track.json")
+SPLIT_SEED = os.path.join(HERE, "split_seed.json")   # graded picks by league and side up to the day the split was added
 UA = "betting-dash-tt/1.0 (+https://github.com/GonzoDZ9/betting-dash; personal stats page: one daily pull plus light result checks)"
 PAUSE = 0.3            # seconds between requests
 ACTIVE_DAYS = 10       # players who played this recently are re-read every day
@@ -213,8 +214,36 @@ def find_result(page, opp_id, ts):
     return match_total(m) if completed(m) else "void"
 
 
-GRADE_AFTER = 25 * 60      # light mode: first look for a result this long after the start
+GRADE_AFTER = 20 * 60      # light mode: first look for a result this long after the start
 GRADE_MAX_READS = 150      # light mode: page reads allowed per run
+
+
+def add_split(split, lg, recs, tot):
+    """Count one graded match into split[league][bar] = [over wins, over losses, under wins, under losses]."""
+    for bar, side in recs.items():
+        won = (tot > float(bar)) == (side == "O")
+        v = split.setdefault(lg or "Other", {}).setdefault(bar, [0, 0, 0, 0])
+        v[(0 if side == "O" else 2) + (0 if won else 1)] += 1
+
+
+def ensure_split(track):
+    """The record by league and by over / under (added Dec 2 2026). It starts from split_seed.json, which holds
+    every pick graded under the current recommendation rule up to that day (rebuilt from the feed's history),
+    plus anything graded since that is still in the recent list."""
+    if "split" in track:
+        return
+    split, since, cutoff, start = {}, track.get("since"), 0, 0
+    try:
+        seed = json.load(open(SPLIT_SEED))
+        split, since = seed["split"], seed["since"]
+        cutoff, start = seed["cutoff_ts"], seed.get("start_ts", 0)
+    except Exception:
+        pass
+    for r in track.get("recent", []):
+        if r["ts"] > cutoff and r["ts"] >= start:
+            add_split(split, r.get("lg"), r["recs"], r["tot"])
+    track["split"] = split
+    track["split_since"] = since
 
 
 def grade(track, pages, read, now, light=False):
@@ -254,6 +283,8 @@ def grade(track, pages, read, now, light=False):
             wl = d.setdefault(bar, [0, 0])
             wl[0 if won else 1] += 1
         track["recent"].append({"ts": p["ts"], "lg": p["lg"], "a": p["a"], "b": p["b"], "tot": res, "recs": p["recs"]})
+        if "split" in track:
+            add_split(track["split"], p.get("lg"), p["recs"], res)
     track["open"] = still
     track["recent"] = sorted([r for r in track["recent"] if r["ts"] > now - 4 * 86400], key=lambda r: -r["ts"])
     return settled
@@ -281,12 +312,14 @@ def grade_only():
             pages[slug] = get_player(slug)
         return pages[slug]
 
+    ensure_split(track)
     settled = grade(track, pages, read, now, light=True)
     if settled:
         with open(TRACK, "w") as f:
             json.dump(track, f, separators=(",", ":"), sort_keys=True)
         out["graded_at"] = dt.datetime.utcfromtimestamp(now).strftime("%Y-%m-%dT%H:%M:%SZ")
         out["track"] = {"since": track.get("since"), "days": track["days"], "recent": track["recent"],
+                        "split": track.get("split", {}), "split_since": track.get("split_since"),
                         "open": [{"ts": p["ts"], "recs": p["recs"]} for p in track["open"]]}
         with open(OUTFILE, "w") as f:
             json.dump(out, f, separators=(",", ":"))
@@ -361,6 +394,7 @@ def main():
     by_id = {p["id"]: s for s, p in players.items() if p.get("id")}
 
     # ----- settle yesterday's recommendations -----
+    ensure_split(track)
     grade(track, pages, read, now)
     open_by_key = {p["key"]: p for p in track["open"]}
 
@@ -436,6 +470,7 @@ def main():
         "counts": {"matches": len(matches), "players_read": len(pages), "players_known": len(players),
                    "requests": STATS["requests"], "errors": STATS["errors"], "truncated": truncated},
         "track": {"since": track["since"], "days": track["days"], "recent": track["recent"],
+                  "split": track.get("split", {}), "split_since": track.get("split_since"),
                   "open": [{"ts": p["ts"], "recs": p["recs"]} for p in track["open"]]},
         "matches": matches,
     }

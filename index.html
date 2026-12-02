@@ -413,6 +413,7 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); }
     <button class="sb-refresh" id="tt-copy" type="button">Copy recommended picks</button>
   </div>
   <div class="tiles" id="tt-tiles"></div>
+  <div class="card" id="tt-perf" hidden></div>
   <details class="tt-results" id="tt-results"><summary>Recent graded recommendations at this bar</summary><div class="scroll"><table><thead><tr><th>Match</th><th>Pick</th><th class="num">Total</th><th>Result</th></tr></thead><tbody id="tt-results-body"></tbody></table></div></details>
   <div class="sb-status" id="tt-status">Loading…</div>
   <div class="empty" id="tt-empty" hidden>No upcoming matches for this filter. The list refills after the next daily update.</div>
@@ -2430,6 +2431,17 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
 .tt-bar { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); display: inline-flex; align-items: center; gap: var(--cds-gap-xs); }
 .tt-bar select { font-weight: var(--cds-font-weight-medium); }
 #tt-tiles { margin: 0 0 var(--cds-gap-sm); }
+#tt-perf { margin: 0 0 var(--cds-gap-sm); }
+#tt-perf h3 { margin: 0 0 var(--cds-gap-xs); font-size: var(--cds-font-size-heading); }
+#tt-perf .tt-slide { display: flex; align-items: center; gap: 10px; margin: 0 0 var(--cds-gap-sm); }
+#tt-perf .tt-slide input { flex: 1; min-width: 0; }
+#tt-perf .tt-slide b { min-width: 3.2em; text-align: right; font-variant-numeric: tabular-nums; }
+#tt-perf td small, #tt-perf th small { color: var(--color-fg-muted); font-weight: 400; }
+#tt-perf tr.tot td { font-weight: 600; }
+#tt-perf td, #tt-perf th { padding-left: 4px; padding-right: 4px; }
+#tt-perf td:first-child { white-space: normal; }
+#tt-perf .hit-good { color: var(--color-ok); }
+#tt-perf .hit-bad { color: var(--color-bad); }
 .tt-results { margin: 0 0 var(--cds-gap-sm); font-size: var(--cds-font-size-caption); }
 .tt-results summary { cursor: pointer; color: var(--color-fg-muted); padding: var(--cds-pad-xs) 0; }
 .tt-results .scroll { max-height: 18rem; }
@@ -2504,6 +2516,34 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
   const wl = (w, l) => (w + l ? `${w}-${l}` : '0-0');
   const uTT = (w, l) => w * (100 / 110) - l;
   const pct = (w, l) => { if (!(w + l)) return 'no graded picks yet'; const u = uTT(w, l); return `${Math.round(100 * w / (w + l))}% hit · ${u >= 0 ? '+' : '−'}${Math.abs(u).toFixed(1)}u · ROI ${u >= 0 ? '+' : '−'}${Math.abs(100 * u / (w + l)).toFixed(1)}%`; };
+  // ---- recommendation performance at the chosen bar: hit rate by league and for overs / unders ----
+  // Counts come from the feed's split (league -> bar -> [over W, over L, under W, under L]) once the engine sends it;
+  // until then they are counted here from the graded picks in the feed, from the day the current rule took effect.
+  const RULE_TS = 1795889653, RULE_SINCE = '2026-11-28';
+  const perfCounts = () => {
+    const tr = feed.track || {}, k = barKey(), out = {};
+    if (tr.split && Object.keys(tr.split).length) { for (const lg of Object.keys(tr.split)) { const v = tr.split[lg][k]; if (v) out[lg] = v.slice(); } return out; }
+    for (const r of tr.recent || []) { if (r.ts < RULE_TS) continue; const side = r.recs && r.recs[k]; if (!side) continue; const won = (r.tot > bar) === (side === 'O'); const v = out[r.lg] || (out[r.lg] = [0, 0, 0, 0]); v[(side === 'O' ? 0 : 2) + (won ? 0 : 1)] += 1; }
+    return out;
+  };
+  const drawPerf = () => {
+    const host = $('tt-perf'); if (!host) return;
+    const c = perfCounts(), k = barKey(), tr = feed.track || {};
+    const cell = (w, l) => { const n = w + l; if (!n) return '<td class="num">—</td>'; const h = w / n; return `<td class="num">${w}-${l}<br><small class="${n >= 10 ? (h >= 0.524 ? 'hit-good' : 'hit-bad') : ''}">${Math.round(100 * h)}%</small></td>`; };
+    const row = (name, v, cls) => `<tr${cls ? ' class="' + cls + '"' : ''}><td>${esc(name)}</td>${cell(v[0] + v[2], v[1] + v[3])}${cell(v[0], v[1])}${cell(v[2], v[3])}</tr>`;
+    const leagues = Object.keys(c).sort((x, y) => (c[y].reduce((a, b) => a + b, 0) - c[x].reduce((a, b) => a + b, 0)));
+    const all = leagues.reduce((acc, lg) => acc.map((x, i) => x + c[lg][i]), [0, 0, 0, 0]);
+    const since = tr.split_since || RULE_SINCE;
+    host.hidden = false;
+    const had = host.querySelector('#tt-slide');
+    if (!had) {
+      host.innerHTML = '<h3>Recommendation performance</h3><div class="tt-slide"><span>Bar</span><input type="range" id="tt-slide" min="62.5" max="80.5" step="1" aria-label="Bar for the performance table"><b id="tt-slide-v"></b></div><div class="scroll"><table><thead><tr><th>League</th><th class="num">All picks</th><th class="num">Overs</th><th class="num">Unders</th></tr></thead><tbody id="tt-perf-body"></tbody></table></div><div class="gm-note" id="tt-perf-note"></div>';
+      host.querySelector('#tt-slide').addEventListener('input', (e) => { const sel = $('tt-bar'); const v = Number(e.target.value).toFixed(1); if (sel.value !== v) { sel.value = v; sel.dispatchEvent(new Event('change')); } });
+    }
+    host.querySelector('#tt-slide').value = String(bar); host.querySelector('#tt-slide-v').textContent = k;
+    host.querySelector('#tt-perf-body').innerHTML = (leagues.length ? row('All leagues', all, 'tot') + leagues.map((lg) => row(lg, c[lg])).join('') : '<tr><td colspan="4">No graded recommendations at this bar yet.</td></tr>');
+    host.querySelector('#tt-perf-note').textContent = `Wins-losses and hit rate of the recommendations at ${k}, graded since ${since.slice(5).replace('-', '/')} (when the current recommendation rule took effect). Slide the bar to see any other number. At −110 a bet needs 52.4% to break even; rates are colored once a cell has 10 or more picks.`;
+  };
   const record = () => {
     const tr = feed.track || { days: {}, recent: [], open: [] };
     const k = barKey();
@@ -2518,6 +2558,7 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
       + tile('Last 7 days', wl(wk[0], wk[1]), pct(wk[0], wk[1]))
       + tile('Last 30 days', wl(mo[0], mo[1]), pct(mo[0], mo[1]))
       + tile('Open picks', String(pending.length), live ? live + ' started, awaiting result' : 'graded within about 15 minutes of finishing');
+    drawPerf();
     const rec = (tr.recent || []).filter((r) => r.recs && r.recs[k]);
     $('tt-results').hidden = rec.length === 0;
     $('tt-results-body').innerHTML = rec.slice(0, 200).map((r) => {
@@ -2623,6 +2664,7 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
     }
     return out;
   };
+  setInterval(() => { if (!$('tt').hidden && !document.hidden) load(); }, 5 * 60 * 1000);
   window.bmTT = { picksText, scores: sbPicks, render, load, ready: () => !!feed && feed.v === 2, bar: barKey, picks: ovPicks, record: ovRecord, days: ovDays, updated: () => feed.generated_at };
 })();
 </script>
