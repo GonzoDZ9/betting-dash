@@ -2487,6 +2487,9 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
   const block = (name, sub, t, withAll) => `<div class="tt-block"><div class="tt-name"><b>${esc(name)}</b><span>${sub}</span></div>`
     + `<div class="tt-cells">${WIN.map((k) => cell('L' + k, win(t, k), k)).join('')}${withAll ? cell('All', stat(t)) : '<div class="tt-cell"></div>'}</div></div>`;
   const recOf = (m) => (m.rec || {})[barKey()] || null;
+  // "my picks" button: the same key the Scores tab uses, so a pick marked on either tab shows on both
+  const mineKey = (m) => { const sd = recOf(m); return sd ? ['TT', m.ts, m.a.name, barKey(), sd].join('|') : null; };
+  const mineBtn = (m) => { const k = mineKey(m); if (!k || !window.bmTrack) return ''; const on = window.bmTrack.has(k); return `<button class="trk-btn" data-key="${esc(k)}" aria-pressed="${on}" aria-label="${on ? 'Remove from my picks' : 'Add to my picks'}" title="${on ? 'In my picks. Tap to remove.' : 'Add to my picks'}">${on ? '✓' : '+'}</button>`; };
   const card = (m) => {
     const r = recOf(m), h = m.h || [], li = limitInfo(m);
     const chips = [`<span class="chip">${esc(m.lg || '')}</span>`];
@@ -2496,7 +2499,7 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
     if (a20 && b20) { const v = (a20.avg + b20.avg) / 2; foot.push(`Players' L20 average <b>${v.toFixed(1)}</b> (${sgn(Math.round(v * 10) / 10 - bar)} vs ${barKey()})`); }
     if (a10 && b10) { const v = (a10.avg + b10.avg) / 2; foot.push(`L10 <b>${v.toFixed(1)}</b> (${sgn(Math.round(v * 10) / 10 - bar)})`); }
     if (h.length) foot.push('Last meetings: ' + h.slice(0, 6).map((x) => `<b>${x}</b>`).join(', '));
-    return `<article class="tt-card${r ? ' lean-' + r : ''}"><div class="tt-top"><span class="when">${when(m.ts)}</span>${chips.join('')}</div>`
+    return `<article class="tt-card${r ? ' lean-' + r : ''}"><div class="tt-top">${mineBtn(m)}<span class="when">${when(m.ts)}</span>${chips.join('')}</div>`
       + `<div class="tt-vs">${esc(m.a.name)} <span>vs</span> ${esc(m.b.name)}</div>`
       + (li ? `<div class="tt-limit tt-lim-${li.side}"><div><div class="k">${li.label}</div><div class="s">${li.ignore}</div></div><div class="v">${li.text}</div></div>` : '')
       + block(m.a.name, m.a.t.length ? '' : 'no history', m.a.t, false)
@@ -2510,6 +2513,7 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
   const rows = () => {
     const q = $('tt-q').value.trim().toLowerCase();
     let r = upcoming().filter((m) => league === 'ALL' || m.lg === league);
+    if (window.bmTrack && window.bmTrack.view() === 'mine') r = r.filter((m) => { const k = mineKey(m); return k && window.bmTrack.has(k); });
     if (show === 'rec') r = r.filter((m) => recOf(m));
     if (show === 'over') r = r.filter((m) => recOf(m) === 'O');
     if (show === 'under') r = r.filter((m) => recOf(m) === 'U');
@@ -2677,7 +2681,7 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
       + (chk && !isNaN(chk) && chk > gen ? ` · results checked ${chk.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : '')
       + (liveAt ? ` · live results checked ${new Date(liveAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : '')
       + ` · ${up.length} upcoming match${up.length === 1 ? '' : 'es'} · ${recs} recommended at ${barKey()} · showing ${Math.min(shown, r.length)} of ${r.length}`;
-    $('tt-empty').hidden = r.length > 0;
+    $('tt-empty').hidden = r.length > 0; $('tt-empty').textContent = window.bmTrack && window.bmTrack.view() === 'mine' ? 'None of your picks are among the upcoming matches at this bar. Switch to All picks and tap + on a recommended match.' : 'No upcoming matches for this filter. The list refills after the next daily update.';
     $('tt-grid').innerHTML = r.slice(0, shown).map(card).join('');
     $('tt-more').hidden = r.length <= shown;
     $('tt-more').textContent = `Show ${Math.min(PAGE, r.length - shown)} more`;
@@ -2764,6 +2768,7 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
   };
   setInterval(() => { if (document.hidden) return; if (!$('tt').hidden) load(); else gradeLive(); }, 5 * 60 * 1000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && liveAt && Date.now() - liveAt > 4 * 60000) gradeLive(); });
+  if (window.bmTrack) window.bmTrack.onChange(() => { if (!$('tt').hidden) render(); });
   window.bmTT = { picksText, scores: sbPicks, render, load, ready: () => !!feed && feed.v === 2, bar: barKey, picks: ovPicks, record: ovRecord, days: ovDays, updated: () => feed.generated_at };
 })();
 </script>
