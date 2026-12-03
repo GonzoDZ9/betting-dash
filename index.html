@@ -1346,8 +1346,8 @@ const drawOverview = () => {
     if (!ttP.length) { const e = document.createElement('div'); e.className = 'empty'; e.textContent = `No upcoming matches clear the rule at bar ${A.bar()}.`; card.appendChild(e); }
     else {
       const wrap = document.createElement('div'); wrap.className = 'scroll';
-      const t = document.createElement('table'); t.innerHTML = '<thead><tr><th>Start</th><th>Match</th><th>Pick</th><th class="num">L20 rates</th><th class="num">Head-to-head</th><th>League</th></tr></thead><tbody></tbody>';
-      fillTable(t, ttP.slice(0, 25), [{ f: 'ts', fmt: ttWhen }, { f: 'game', cls: 'wrap' }, { f: 'pick' }, { f: 'rates', cls: 'num' }, { f: 'h2h', cls: 'num' }, { f: 'lg' }], (r) => r.key);
+      const t = document.createElement('table'); t.innerHTML = '<thead><tr><th>Start</th><th>Match</th><th>Pick</th><th>Bet limit</th><th class="num">L20 rates</th><th class="num">Head-to-head</th><th>League</th></tr></thead><tbody></tbody>';
+      fillTable(t, ttP.slice(0, 25), [{ f: 'ts', fmt: ttWhen }, { f: 'game', cls: 'wrap' }, { f: 'pick' }, { f: 'limit' }, { f: 'rates', cls: 'num' }, { f: 'h2h', cls: 'num' }, { f: 'lg' }], (r) => r.key);
       wrap.appendChild(t); card.appendChild(wrap);
       if (ttP.length > 25) { const m = document.createElement('p'); m.className = 'note'; m.textContent = `+ ${ttP.length - 25} more on the Table Tennis tab.`; card.appendChild(m); }
     }
@@ -1385,7 +1385,7 @@ const drawOverview = () => {
   // table tennis: the ones still to start first (soonest first), so a long day does not crowd out the other leagues
   const ttSorted = ttToday.slice().sort((a, b) => a.ts - b.ts); const ttUp = ttSorted.filter((r) => r.ts * 1000 >= nowD.getTime());
   const ttCap = tpSel.size === 1 ? 200 : 25; const ttShow = [...ttUp, ...ttSorted.filter((r) => r.ts * 1000 < nowD.getTime()).reverse()].slice(0, ttCap);
-  ttShow.forEach((r) => { const tr = ttRow(['TT', 'Recommended', ttWhen(r.ts).replace(/^\w+ /, ''), r.game, r.pick, 'Total points', r.bar, '—', '—', '—', `L20 ${r.rates} · H2H ${r.h2h}`]); const d = new Date(r.ts * 1000); tr.dataset.m = String(d.getHours() * 60 + d.getMinutes()); ttBody.appendChild(tr); });
+  ttShow.forEach((r) => { const tr = ttRow(['TT', 'Recommended', ttWhen(r.ts).replace(/^\w+ /, ''), r.game, r.pick, 'Total points', r.bar, '—', '—', '—', `Bet ${r.limit} · L20 ${r.rates} · H2H ${r.h2h}`]); const d = new Date(r.ts * 1000); tr.dataset.m = String(d.getHours() * 60 + d.getMinutes()); ttBody.appendChild(tr); });
   // next to start on top; picks with no clock time (golf) after those; games already under way or finished at the bottom, dimmed
   const rank = (tr) => { const m = tr.dataset.m; if (tr.dataset.on) return [2, +m || 0]; if (m === '') return [1, 0]; return +m >= nowMin ? [0, +m] : [2, +m]; };
   const trs = [...ttBody.children].map((tr, i) => ({ tr, r: rank(tr), i })).sort((a, b) => a.r[0] - b.r[0] || a.r[1] - b.r[1] || a.i - b.i);
@@ -2445,6 +2445,12 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
 .tt-results { margin: 0 0 var(--cds-gap-sm); font-size: var(--cds-font-size-caption); }
 .tt-results summary { cursor: pointer; color: var(--color-fg-muted); padding: var(--cds-pad-xs) 0; }
 .tt-results .scroll { max-height: 18rem; }
+.tt-limit { display: flex; align-items: center; justify-content: space-between; gap: var(--cds-gap-sm); border: 1px solid currentColor; border-radius: var(--cds-radius); padding: var(--cds-pad-xs) var(--cds-pad-sm); margin: 0 0 var(--cds-gap-sm); }
+.tt-limit.tt-lim-O { color: var(--color-ok); }
+.tt-limit.tt-lim-U { color: var(--color-warn); }
+.tt-limit .k { font-weight: var(--cds-font-weight-medium); }
+.tt-limit .s { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.tt-limit .v { font-size: 1.6rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .chip.tt-O { color: var(--color-ok); border-color: currentColor; }
 .chip.tt-U { color: var(--color-warn); border-color: currentColor; }
 </style>
@@ -2482,7 +2488,7 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
     + `<div class="tt-cells">${WIN.map((k) => cell('L' + k, win(t, k), k)).join('')}${withAll ? cell('All', stat(t)) : '<div class="tt-cell"></div>'}</div></div>`;
   const recOf = (m) => (m.rec || {})[barKey()] || null;
   const card = (m) => {
-    const r = recOf(m), h = m.h || [];
+    const r = recOf(m), h = m.h || [], li = limitInfo(m);
     const chips = [`<span class="chip">${esc(m.lg || '')}</span>`];
     if (r) chips.push(`<span class="chip tt-${r}">Recommended: ${r === 'O' ? 'Over' : 'Under'} ${barKey()}</span>`);
     const foot = [];
@@ -2492,6 +2498,7 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
     if (h.length) foot.push('Last meetings: ' + h.slice(0, 6).map((x) => `<b>${x}</b>`).join(', '));
     return `<article class="tt-card${r ? ' lean-' + r : ''}"><div class="tt-top"><span class="when">${when(m.ts)}</span>${chips.join('')}</div>`
       + `<div class="tt-vs">${esc(m.a.name)} <span>vs</span> ${esc(m.b.name)}</div>`
+      + (li ? `<div class="tt-limit tt-lim-${li.side}"><div><div class="k">${li.label}</div><div class="s">${li.ignore}</div></div><div class="v">${li.text}</div></div>` : '')
       + block(m.a.name, m.a.t.length ? '' : 'no history', m.a.t, false)
       + block(m.b.name, m.b.t.length ? '' : 'no history', m.b.t, false)
       + block('Head-to-head', h.length ? h.length + ' meeting' + (h.length === 1 ? '' : 's') : 'no meetings found', h, true)
@@ -2681,6 +2688,15 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
   $('tt-leagues').addEventListener('click', (e) => { const b = e.target.closest('button[data-lg]'); if (!b) return; league = b.dataset.lg; $('tt-leagues').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); reset(); });
   // ---- copy the recommended picks (upcoming matches, chosen bar and league) as plain text for a message or note ----
   // The limit is the furthest number the rule still recommends on that side: an over is good up to it, an under down to it.
+  // bet limit for a recommendation: the furthest bar that still recommends the same side
+  const limitInfo = (m) => {
+    const side = recOf(m); if (!side) return null;
+    const lim = limitOf(m, side), over = side === 'O', edge = over ? lim >= 80.5 : lim <= 62.5;
+    const stop = lim + (over ? 1 : -1);
+    return { side, over, lim, edge, text: lim.toFixed(1) + (edge ? (over ? '+' : ' or lower') : ''),
+      label: over ? 'Bet the over up to' : 'Bet the under down to',
+      ignore: edge ? (over ? 'still an over at 80.5, the top of the range checked' : 'still an under at 62.5, the bottom of the range checked') : `Ignore at ${stop.toFixed(1)} or ${over ? 'higher' : 'lower'}` };
+  };
   const limitOf = (m, side) => { const rec = m.rec || {}; let lim = bar; for (let b = bar + (side === 'O' ? 1 : -1); b >= 62.5 && b <= 80.5; b += (side === 'O' ? 1 : -1)) { if (rec[b.toFixed(1)] === side) lim = b; else break; } return lim; };
   const picksText = () => {
     if (!feed || feed.v !== 2) return { n: 0, text: '' };
@@ -2717,9 +2733,9 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
   const ovPicks = () => {
     if (!feed || feed.v !== 2) return [];
     return upcoming().filter((m) => recOf(m)).sort((x, y) => x.ts - y.ts).map((m) => {
-      const side = recOf(m), a = stat(m.a.t), b = stat(m.b.t), h = stat(m.h);
+      const side = recOf(m), a = stat(m.a.t), b = stat(m.b.t), h = stat(m.h), li = limitInfo(m);
       const p = (w) => (side === 'O' ? w.op : 100 - w.op) + '%';
-      return { key: 'TT|' + m.id, ts: m.ts, lg: m.lg, game: m.a.name + ' vs ' + m.b.name, pick: (side === 'O' ? 'Over ' : 'Under ') + barKey(), bar: barKey(),
+      return { key: 'TT|' + m.id, ts: m.ts, lg: m.lg, game: m.a.name + ' vs ' + m.b.name, pick: (side === 'O' ? 'Over ' : 'Under ') + barKey(), bar: barKey(), limit: (li.over ? 'up to ' : 'down to ') + li.text,
         rates: a && b ? p(a) + ' / ' + p(b) : '—', h2h: h ? p(h) + ' of ' + h.n : 'none' };
     });
   };
