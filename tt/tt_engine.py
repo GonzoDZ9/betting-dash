@@ -39,6 +39,8 @@ ROOT = os.path.dirname(HERE)
 CACHE = os.path.join(HERE, "players.json")
 OUTFILE = os.path.join(ROOT, "tt_dash.json")
 TRACK = os.path.join(HERE, "track.json")
+RULE_V = 3                                # 3 = head-to-head required (Dec 3 2026); bump when the rule changes
+GRADED_DIR = os.path.join(HERE, "graded")   # one line per graded match with its pre-match numbers, for the review
 SPLIT_SEED = os.path.join(HERE, "split_seed.json")   # graded picks by league and side up to the day the split was added
 UA = "betting-dash-tt/1.0 (+https://github.com/GonzoDZ9/betting-dash; personal stats page: one daily pull plus light result checks)"
 PAUSE = 0.3            # seconds between requests
@@ -166,18 +168,13 @@ def h2h_totals(d):
     return [int(h["totalPoints"]) for h in hist if isinstance(h.get("totalPoints"), (int, float))]
 
 
-def recommend(ta, tb, h=()):
-    """{bar: 'O'|'U'} for every bar where either test passes:
-      1. the two players combined (their last 20 matches each, pooled) finished on one
-         side of the bar in more than 70% of those matches, or
-      2. they have met at least 10 times and at least 70% of those meetings finished
-         on one side of the bar.
-    No pick when the two tests point in opposite directions."""
+def signals(ta, tb, h=()):
+    """Per bar, what each test says: {bar: (form side or None, head-to-head side or None)}.
+      form: the two players combined (last 20 each, pooled, 15+ apiece) above 70% on one side
+      head-to-head: 10+ meetings and at least 70% of them on one side"""
     out = {}
     form_ok = len(ta) >= REC_MIN_MATCHES and len(tb) >= REC_MIN_MATCHES
     h2h_ok = len(h) >= H2H_MIN_MATCHES
-    if not form_ok and not h2h_ok:
-        return out
     for bar in BARS:
         form = meet = None
         if form_ok:
@@ -186,12 +183,39 @@ def recommend(ta, tb, h=()):
         if h2h_ok:
             over = sum(1 for t in h if t > bar) / float(len(h))
             meet = "O" if over >= H2H_PCT else "U" if (1 - over) >= H2H_PCT else None
-        if form and meet and form != meet:
-            continue
-        side = form or meet
-        if side:
-            out["%.1f" % bar] = side
+        if form or meet:
+            out["%.1f" % bar] = (form, meet)
     return out
+
+
+def classify(ta, tb, h=()):
+    """Returns (recs, tags, shadow).
+    recs:   {bar: side} recommended. Since Dec 3 2026 the head-to-head test must pass; the players'
+            form no longer makes a pick on its own, it can only cancel one by pointing the other way.
+    tags:   {bar: 'H' | 'B'} for each recommended bar: head-to-head alone, or both tests agreeing.
+    shadow: {bar: side} where only the form test passed. Not recommended; graded for comparison."""
+    recs, tags, shadow = {}, {}, {}
+    for bar, (form, meet) in signals(ta, tb, h).items():
+        if meet and form and form != meet:
+            continue
+        if meet:
+            recs[bar] = meet
+            tags[bar] = "B" if form else "H"
+        elif form:
+            shadow[bar] = form
+    return recs, tags, shadow
+
+
+def recommend(ta, tb, h=()):
+    return classify(ta, tb, h)[0]
+
+
+def pre_numbers(ta, tb, h=()):
+    """The pre-match counts the review needs, per bar in BARS order: meetings over the bar and
+    the two players' pooled last-20 matches over the bar."""
+    return {"hn": len(h), "ho": [sum(1 for t in h if t > bar) for bar in BARS],
+            "fn": len(ta) + len(tb) if len(ta) >= REC_MIN_MATCHES and len(tb) >= REC_MIN_MATCHES else 0,
+            "fo": [sum(1 for t in ta if t > bar) + sum(1 for t in tb if t > bar) for bar in BARS]}
 
 
 def pick_key(id_a, id_b, ts):
@@ -214,6 +238,7 @@ def find_result(page, opp_id, ts):
     return match_total(m) if completed(m) else "void"
 
 
+ARCHIVE = []               # graded matches waiting to be written to tt/graded
 GRADE_AFTER = 20 * 60      # light mode: first look for a result this long after the start
 GRADE_MAX_READS = 150      # light mode: page reads allowed per run
 
@@ -277,17 +302,99 @@ def grade(track, pages, read, now, light=False):
         if res == "void":
             continue
         day = dt.datetime.utcfromtimestamp(p["ts"]).strftime("%Y-%m-%d")
-        d = track["days"].setdefault(day, {})
+        d = track["days"].setdefault(day, {}) if p["recs"] else {}
         for bar, side in p["recs"].items():
             won = (res > float(bar)) == (side == "O")
             wl = d.setdefault(bar, [0, 0])
             wl[0 if won else 1] += 1
-        track["recent"].append({"ts": p["ts"], "lg": p["lg"], "a": p["a"], "b": p["b"], "tot": res, "recs": p["recs"]})
-        if "split" in track:
-            add_split(track["split"], p.get("lg"), p["recs"], res)
+        if p["recs"]:
+            track["recent"].append({"ts": p["ts"], "lg": p["lg"], "a": p["a"], "b": p["b"], "tot": res, "recs": p["recs"]})
+        if p.get("rv") == RULE_V:
+            if "split" in track:
+                add_split(track["split"], p.get("lg"), p["recs"], res)
+            td = track.setdefault("trig", {}).setdefault(day, {})
+            for bar, side in list(p["recs"].items()) + list((p.get("shadow") or {}).items()):
+                tag = (p.get("tag") or {}).get(bar) if bar in p["recs"] else "F"
+                if not tag:
+                    continue
+                won = (res > float(bar)) == (side == "O")
+                td.setdefault(bar, {}).setdefault(tag, [0, 0])[0 if won else 1] += 1
+        if p.get("x"):
+            ARCHIVE.append(dict(p["x"], k=p["key"], ts=p["ts"], lg=p.get("lg"), tot=res))
     track["open"] = still
     track["recent"] = sorted([r for r in track["recent"] if r["ts"] > now - 4 * 86400], key=lambda r: -r["ts"])
     return settled
+
+
+def flush_archive():
+    """Append newly graded matches to tt/graded/YYYY-MM.jsonl."""
+    if not ARCHIVE:
+        return 0
+    os.makedirs(GRADED_DIR, exist_ok=True)
+    n = 0
+    for rec in ARCHIVE:
+        month = dt.datetime.utcfromtimestamp(rec["ts"]).strftime("%Y-%m")
+        with open(os.path.join(GRADED_DIR, month + ".jsonl"), "a") as f:
+            f.write(json.dumps(rec, separators=(",", ":"), sort_keys=True) + "\n")
+        n += 1
+    del ARCHIVE[:]
+    return n
+
+
+def build_review(now):
+    """The standing review, rebuilt on every daily pull from every graded match on file:
+    how each part of the rule is doing and what other thresholds would have done, per bar.
+    Counts are [wins, losses, wins last 7 days, losses last 7 days]."""
+    rows = []
+    if os.path.isdir(GRADED_DIR):
+        for name in sorted(os.listdir(GRADED_DIR)):
+            if name.endswith(".jsonl"):
+                with open(os.path.join(GRADED_DIR, name)) as f:
+                    for line in f:
+                        try:
+                            rows.append(json.loads(line))
+                        except Exception:
+                            pass
+    week = now - 7 * 86400
+    bars = {}
+    for i, bar in enumerate(BARS):
+        b = {"trig": {}, "h2h": {}, "meet": {}, "form": {}, "lg": {}}
+
+        def add(group, key, side, r):
+            won = (r["tot"] > bar) == (side == "O")
+            v = b[group].setdefault(key, [0, 0, 0, 0])
+            v[0 if won else 1] += 1
+            if r["ts"] >= week:
+                v[2 if won else 3] += 1
+
+        for r in rows:
+            hn, fn = r.get("hn", 0), r.get("fn", 0)
+            hp = r["ho"][i] / float(hn) if hn else None
+            fp = r["fo"][i] / float(fn) if fn else None
+            form = None if fp is None else "O" if fp > REC_PCT else "U" if (1 - fp) > REC_PCT else None
+            meet = None
+            if hn >= H2H_MIN_MATCHES:
+                meet = "O" if hp >= H2H_PCT else "U" if (1 - hp) >= H2H_PCT else None
+            if meet and not (form and form != meet):
+                add("trig", "B" if form else "H", meet, r)
+                add("lg", r.get("lg") or "Other", meet, r)
+                add("meet", "10-19" if hn < 20 else "20-39" if hn < 40 else "40+", meet, r)
+            elif form and not meet:
+                add("trig", "F", form, r)
+            if hn >= H2H_MIN_MATCHES:
+                for th in (0.60, 0.65, 0.70, 0.75, 0.80):
+                    sd = "O" if hp >= th else "U" if (1 - hp) >= th else None
+                    if sd:
+                        add("h2h", "%d" % round(th * 100), sd, r)
+            if fp is not None:
+                for th in (0.60, 0.70):
+                    sd = "O" if fp > th else "U" if (1 - fp) > th else None
+                    if sd:
+                        add("form", "%d" % round(th * 100), sd, r)
+        bars["%.1f" % bar] = b
+    first = min([r["ts"] for r in rows] or [now])
+    return {"updated": dt.datetime.utcfromtimestamp(now).strftime("%Y-%m-%dT%H:%M:%SZ"), "n": len(rows),
+            "since": dt.datetime.utcfromtimestamp(first).strftime("%Y-%m-%d"), "bars": bars}
 
 
 def save_match_log(pages, players):
@@ -360,13 +467,15 @@ def grade_only():
 
     ensure_split(track)
     settled = grade(track, pages, read, now, light=True)
+    flush_archive()
     if settled:
         with open(TRACK, "w") as f:
             json.dump(track, f, separators=(",", ":"), sort_keys=True)
         out["graded_at"] = dt.datetime.utcfromtimestamp(now).strftime("%Y-%m-%dT%H:%M:%SZ")
         out["track"] = {"since": track.get("since"), "days": track["days"], "recent": track["recent"],
                         "split": track.get("split", {}), "split_since": track.get("split_since"),
-                        "open": [{"ts": p["ts"], "recs": p["recs"]} for p in track["open"]]}
+                        "rule_ts": track.get("rule_ts"), "trig": track.get("trig", {}),
+                        "open": [{"ts": p["ts"], "recs": p["recs"]} for p in track["open"] if p["recs"]]}
         with open(OUTFILE, "w") as f:
             json.dump(out, f, separators=(",", ":"))
     print("grade: settled=%d open=%d requests=%d errors=%d secs=%d" % (
@@ -441,6 +550,14 @@ def main():
 
     # ----- settle yesterday's recommendations -----
     ensure_split(track)
+    if track.get("rule_v") != RULE_V:
+        # the rule changed: the record by league / side / trigger starts again from here
+        # (picks made under the old rule still count in the daily totals, not in these)
+        track["rule_v"] = RULE_V
+        track["rule_ts"] = now
+        track["split"] = {}
+        track["split_since"] = dt.datetime.utcfromtimestamp(now).strftime("%Y-%m-%d")
+        track["trig"] = {}
     grade(track, pages, read, now)
     open_by_key = {p["key"]: p for p in track["open"]}
 
@@ -484,25 +601,35 @@ def main():
             if d:
                 ht = h2h_totals(d)
 
-        recs = recommend(ta, tb, ht)
+        recs, tags, shadow = classify(ta, tb, ht)
+        extra = {"recs": recs, "tag": tags, "shadow": shadow, "rv": RULE_V, "x": pre_numbers(ta, tb, ht)}
         if key in open_by_key:
             # still to be played: keep the record in step with the latest numbers
-            if recs:
-                open_by_key[key]["recs"] = recs
-            else:
+            if (recs or shadow) and m["ts"] > now:
+                open_by_key[key].update(extra)
+            elif m["ts"] > now:
                 track["open"] = [p for p in track["open"] if p["key"] != key]
                 del open_by_key[key]
+            else:
+                recs = open_by_key[key]["recs"]      # already under way: show what was recorded
         else:
-            if recs and m["ts"] > now:
-                p = {"key": key, "ts": m["ts"], "lg": m["lg"], "a": a_name, "b": b_name,
-                     "a_slug": a_slug, "b_slug": b_slug, "a_id": a_id, "b_id": m["b_id"], "recs": recs}
+            if (recs or shadow) and m["ts"] > now:
+                p = dict({"key": key, "ts": m["ts"], "lg": m["lg"], "a": a_name, "b": b_name,
+                          "a_slug": a_slug, "b_slug": b_slug, "a_id": a_id, "b_id": m["b_id"]}, **extra)
                 track["open"].append(p)
                 open_by_key[key] = p
         matches.append({"id": key, "ts": m["ts"], "lg": m["lg"],
                         "a": {"name": a_name, "slug": a_slug, "t": ta}, "b": {"name": b_name, "slug": b_slug, "t": tb},
                         "h": ht, "rec": recs})
 
+    flush_archive()
+    try:
+        review = build_review(now)
+    except Exception as e:           # the review must never stop the feed
+        print("review skipped: %s" % type(e).__name__)
+        review = None
     # keep 120 days of daily records
+    track["trig"] = {d: v for d, v in track.get("trig", {}).items() if d >= dt.datetime.utcfromtimestamp(now - 120 * 86400).strftime("%Y-%m-%d")}
     cutoff = dt.datetime.utcfromtimestamp(now - 120 * 86400).strftime("%Y-%m-%d")
     track["days"] = {d: v for d, v in track["days"].items() if d >= cutoff}
 
@@ -510,14 +637,16 @@ def main():
         "generated_at": dt.datetime.utcfromtimestamp(now).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "v": 2,
         "bars": BARS,
-        "rule": {"pct": REC_PCT, "min_matches": REC_MIN_MATCHES, "h2h_pct": H2H_PCT, "h2h_min": H2H_MIN_MATCHES, "mode": "combined_or_h2h"},
+        "rule": {"pct": REC_PCT, "min_matches": REC_MIN_MATCHES, "h2h_pct": H2H_PCT, "h2h_min": H2H_MIN_MATCHES, "mode": "h2h_required", "v": RULE_V},
         "source": "tabletennistotals.com public player and matchup pages",
         "leagues": sorted({m["lg"] for m in matches if m.get("lg")}),
         "counts": {"matches": len(matches), "players_read": len(pages), "players_known": len(players),
                    "requests": STATS["requests"], "errors": STATS["errors"], "truncated": truncated},
         "track": {"since": track["since"], "days": track["days"], "recent": track["recent"],
                   "split": track.get("split", {}), "split_since": track.get("split_since"),
-                  "open": [{"ts": p["ts"], "recs": p["recs"]} for p in track["open"]]},
+                  "rule_ts": track.get("rule_ts"), "trig": track.get("trig", {}),
+                  "open": [{"ts": p["ts"], "recs": p["recs"]} for p in track["open"] if p["recs"]]},
+        "review": review,
         "matches": matches,
     }
     with open(OUTFILE, "w") as f:

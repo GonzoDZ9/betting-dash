@@ -403,7 +403,7 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); }
   </section>
 <section class="page" id="tt" hidden>
   <h2>Table Tennis <small id="tt-sub">match totals</small></h2>
-  <p class="note" style="color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin-top: 0">Pick a bar. For each upcoming match you get how often each player's last 5, 10, 15 and 20 matches finished over or under it, the average total with its gap to the bar, and the same for the two players' head-to-head meetings. A match is <b>recommended</b> at a bar when either test passes: the two players combined (their last 20 matches each, at least 15 apiece) finished on one side of it more than 70% of the time, or they have met at least 10 times and at least 70% of those meetings finished on one side. If the two tests point opposite ways, the match is not recommended. Every recommendation is recorded when it is first listed and graded from the final total once the feed picks it up. The match list is rebuilt once a day from tabletennistotals.com's public pages; no sportsbook lines or odds are used, so units assume 1 unit a pick at −110. Check your book's line before betting.</p>
+  <p class="note" style="color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin-top: 0">Pick a bar. For each upcoming match you get how often each player's last 5, 10, 15 and 20 matches finished over or under it, the average total with its gap to the bar, and the same for the two players' head-to-head meetings. A match is <b>recommended</b> at a bar when the two players have met at least 10 times and at least 70% of those meetings finished on one side of it. The players' recent form (their last 20 matches each, combined) no longer makes a pick by itself: if it is above 70% the opposite way, the match is not recommended. This rule took effect on Dec 3 2026 after the first review; the review card below is rebuilt with every daily update. Every recommendation is recorded when it is first listed and graded from the final total once the feed picks it up. The match list is rebuilt once a day from tabletennistotals.com's public pages; no sportsbook lines or odds are used, so units assume 1 unit a pick at −110. Check your book's line before betting.</p>
   <div class="tt-controls">
     <label class="tt-bar">Bar <select id="tt-bar" aria-label="Total points bar"></select></label>
     <span class="sb-sports" role="group" aria-label="League" id="tt-leagues" style="margin-left: 0"></span>
@@ -414,6 +414,7 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); }
   </div>
   <div class="tiles" id="tt-tiles"></div>
   <div class="card" id="tt-perf" hidden></div>
+  <div class="card" id="tt-review" hidden></div>
   <details class="tt-results" id="tt-results"><summary>Recent graded recommendations at this bar</summary><div class="scroll"><table><thead><tr><th>Match</th><th>Pick</th><th class="num">Total</th><th>Result</th></tr></thead><tbody id="tt-results-body"></tbody></table></div></details>
   <div class="sb-status" id="tt-status">Loading…</div>
   <div class="empty" id="tt-empty" hidden>No upcoming matches for this filter. The list refills after the next daily update.</div>
@@ -2440,6 +2441,10 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
 #tt-perf tr.tot td { font-weight: 600; }
 #tt-perf td, #tt-perf th { padding-left: 4px; padding-right: 4px; }
 #tt-perf td:first-child { white-space: normal; }
+#tt-review h4 { margin: var(--cds-gap-sm) 0 var(--cds-gap-xs); }
+#tt-review .hit-good { color: var(--color-ok); }
+#tt-review .hit-bad { color: var(--color-bad); }
+#tt-review tr.cur td { font-weight: var(--cds-font-weight-medium); }
 #tt-perf .hit-good { color: var(--color-ok); }
 #tt-perf .hit-bad { color: var(--color-bad); }
 .tt-results { margin: 0 0 var(--cds-gap-sm); font-size: var(--cds-font-size-caption); }
@@ -2615,7 +2620,7 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
   const perfCounts = () => {
     const tr = TRK() || {}, k = barKey(), out = {};
     if (tr.split && Object.keys(tr.split).length) { for (const lg of Object.keys(tr.split)) { const v = tr.split[lg][k]; if (v) out[lg] = v.slice(); } return out; }
-    for (const r of tr.recent || []) { if (r.ts < RULE_TS) continue; const side = r.recs && r.recs[k]; if (!side) continue; const won = (r.tot > bar) === (side === 'O'); const v = out[r.lg] || (out[r.lg] = [0, 0, 0, 0]); v[(side === 'O' ? 0 : 2) + (won ? 0 : 1)] += 1; }
+    for (const r of tr.recent || []) { if (r.ts < (tr.rule_ts || RULE_TS)) continue; const side = r.recs && r.recs[k]; if (!side) continue; const won = (r.tot > bar) === (side === 'O'); const v = out[r.lg] || (out[r.lg] = [0, 0, 0, 0]); v[(side === 'O' ? 0 : 2) + (won ? 0 : 1)] += 1; }
     return out;
   };
   const drawPerf = () => {
@@ -2636,6 +2641,23 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
     host.querySelector('#tt-perf-body').innerHTML = (leagues.length ? row('All leagues', all, 'tot') + leagues.map((lg) => row(lg, c[lg])).join('') : '<tr><td colspan="4">No graded recommendations at this bar yet.</td></tr>');
     host.querySelector('#tt-perf-note').textContent = `Wins-losses and hit rate of the recommendations at ${k}, graded since ${since.slice(5).replace('-', '/')} (when the current recommendation rule took effect). Slide the bar to see any other number. At −110 a bet needs 52.4% to break even; rates are colored once a cell has 10 or more picks.`;
   };
+  // Standing review (feed.review, rebuilt by the engine on every daily pull from every graded match on file)
+  const drawReview = () => {
+    const host = $('tt-review'); if (!host) return;
+    const rv = feed && feed.review, k = barKey(), b = rv && rv.bars && rv.bars[k];
+    if (!b) { host.hidden = true; return; }
+    host.hidden = false;
+    const cell = (w, l) => { const n = w + l; if (!n) return '<td class="num">—</td>'; const h = w / n; return `<td class="num">${w}-${l}<br><small class="${n >= 20 ? (h >= 0.524 ? 'hit-good' : 'hit-bad') : ''}">${Math.round(100 * h)}%</small></td>`; };
+    const row = (name, v, cur) => { v = v || [0, 0, 0, 0]; return `<tr${cur ? ' class="cur"' : ''}><td class="wrap">${name}</td>${cell(v[0], v[1])}${cell(v[2], v[3])}</tr>`; };
+    const table = (rows) => `<div class="scroll"><table><thead><tr><th></th><th class="num">All graded</th><th class="num">Last 7 days</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+    const T = b.trig || {}, H = b.h2h || {}, M = b.meet || {}, F = b.form || {};
+    host.innerHTML = `<h3>Review at ${k}</h3>`
+      + '<h4>What triggered the pick</h4>' + table([row('Head-to-head only', T.H, true), row('Head-to-head and form agree', T.B, true), row('Form only (not recommended, tracked to compare)', T.F)])
+      + '<h4>Head-to-head: how lopsided the meetings are</h4>' + table(['60', '65', '70', '75', '80'].map((t) => row(`${t}% or more on one side${t === '70' ? ' (current rule)' : ''}`, H[t], t === '70')))
+      + '<h4>Head-to-head: how many meetings (current rule)</h4>' + table(['10-19', '20-39', '40+'].map((t) => row(`${t} meetings`, M[t])))
+      + "<h4>Players' form by itself</h4>" + table([row('Combined above 60% on one side', F['60']), row('Combined above 70% on one side', F['70'])])
+      + `<div class="gm-note">Rebuilt with every daily update from all ${rv.n.toLocaleString()} graded matches on file since ${String(rv.since).slice(5).replace('-', '/')}. Each row is what that test would have picked from the numbers known before the match, so rows before 12/03 are a look back, not picks that were shown. It reports only; the rule changes only when you decide. At −110 a bet needs 52.4% to break even; rates are colored once a cell has 20 or more.</div>`;
+  };
   const record = () => {
     const tr = TRK() || { days: {}, recent: [], open: [] };
     const k = barKey();
@@ -2650,7 +2672,7 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
       + tile('Last 7 days', wl(wk[0], wk[1]), pct(wk[0], wk[1]))
       + tile('Last 30 days', wl(mo[0], mo[1]), pct(mo[0], mo[1]))
       + tile('Open picks', String(pending.length), live ? live + ' started, awaiting result' : 'results are checked every 5 minutes while the dashboard is open');
-    drawPerf();
+    drawPerf(); drawReview();
     const rec = (tr.recent || []).filter((r) => r.recs && r.recs[k]);
     $('tt-results').hidden = rec.length === 0;
     $('tt-results-body').innerHTML = rec.slice(0, 200).map((r) => {
