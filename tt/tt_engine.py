@@ -290,6 +290,52 @@ def grade(track, pages, read, now, light=False):
     return settled
 
 
+def save_match_log(pages, players):
+    """Append every finished match seen on the player pages to tt/log/YYYY-MM.jsonl
+    (one line per match, never repeated). This is the raw history for player ratings:
+    who played whom, when, and every set score. Costs no extra page reads."""
+    logdir = os.path.join(HERE, "log")
+    os.makedirs(logdir, exist_ok=True)
+    new = {}
+    for slug, d in pages.items():
+        if not d:
+            continue
+        pid = (players.get(slug) or {}).get("id")
+        if not pid:
+            continue
+        for m in d.get("recentMatches") or []:
+            ts, oid = m.get("timestamp"), m.get("opponentId")
+            if not ts or not oid or not completed(m):
+                continue
+            lo, hi = sorted([str(pid), str(oid)])
+            key = "%s-%s-%s" % (lo, hi, ts)
+            if key in new:
+                continue
+            new[key] = {"k": key, "ts": ts, "lg": m.get("league"), "p": str(pid), "o": str(oid),
+                        "s": [[s.get("player") or 0, s.get("opponent") or 0] for s in m.get("sets") or []]}
+    by_month = {}
+    for rec in new.values():
+        by_month.setdefault(dt.datetime.utcfromtimestamp(rec["ts"]).strftime("%Y-%m"), []).append(rec)
+    added = 0
+    for month, recs in by_month.items():
+        path = os.path.join(logdir, month + ".jsonl")
+        seen = set()
+        if os.path.exists(path):
+            with open(path) as f:
+                for line in f:
+                    try:
+                        seen.add(json.loads(line)["k"])
+                    except Exception:
+                        pass
+        fresh = sorted([r for r in recs if r["k"] not in seen], key=lambda r: r["ts"])
+        if fresh:
+            with open(path, "a") as f:
+                for r in fresh:
+                    f.write(json.dumps(r, separators=(",", ":")) + "\n")
+            added += len(fresh)
+    return added
+
+
 def grade_only():
     """Every-15-minutes pass: settle finished recommendations and refresh the record in
     tt_dash.json. The match list and its numbers are left exactly as the daily pull built them."""
@@ -481,6 +527,11 @@ def main():
     players = {s: p for s, p in players.items() if s in slugset}
     with open(CACHE, "w") as f:
         json.dump({"updated": out["generated_at"], "players": players}, f, separators=(",", ":"), sort_keys=True)
+    try:
+        logged = save_match_log(pages, players)
+        print("match log: %d new matches" % logged)
+    except Exception as e:          # the log must never stop the feed
+        print("match log skipped: %s" % type(e).__name__)
     print("matches=%d recs=%d open=%d players_read=%d requests=%d errors=%d truncated=%s secs=%d" % (
         len(matches), sum(1 for m in matches if m["rec"]), len(track["open"]), len(pages),
         STATS["requests"], STATS["errors"], truncated, time.time() - T0))
