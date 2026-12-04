@@ -573,5 +573,232 @@
    "p_blend": 0.0329,
    "best_price": 24.25
   }
- ]
+ ],
+ "after_r1": {
+  "generated_at": "2026-12-04T05:53:12",
+  "event": "Hero World Challenge",
+  "model_version": "A-4ad5549c",
+  "weather": {
+   "applied": true,
+   "course_num": 232,
+   "forecast_at": "2026-12-04 05:53",
+   "rounds": [
+    {
+     "round": 2,
+     "am_wind_mph": 11.7,
+     "pm_wind_mph": 10.8,
+     "pm_minus_am_strokes": 0.13
+    }
+   ]
+  },
+  "history": {
+   "events": [
+    {
+     "event": "Hero World Challenge",
+     "start_date": "2026-12-03",
+     "settled": false,
+     "plays": 1,
+     "cashed": null,
+     "units": null
+    },
+    {
+     "event": "The RSM Classic",
+     "start_date": "2026-11-19",
+     "settled": true,
+     "plays": 2,
+     "cashed": 0,
+     "units": -2.0
+    },
+    {
+     "event": "World Wide Technology Championship",
+     "start_date": "2026-11-05",
+     "settled": true,
+     "plays": 7,
+     "cashed": 0,
+     "units": -7.0
+    }
+   ],
+   "plays": 9,
+   "units": -9.0,
+   "roi": -1.0
+  },
+  "leaderboard": [
+   {
+    "player_name": "Matt Fitzpatrick",
+    "r1_score": 65,
+    "p_win": 0.2315,
+    "p_top10": 0.9539,
+    "p_top20": 1.0,
+    "p_make_cut": 1.0
+   },
+   {
+    "player_name": "Xander Schauffele",
+    "r1_score": 66,
+    "p_win": 0.1631,
+    "p_top10": 0.9277,
+    "p_top20": 1.0,
+    "p_make_cut": 1.0
+   },
+   {
+    "player_name": "Scottie Scheffler",
+    "r1_score": 67,
+    "p_win": 0.3108,
+    "p_top10": 0.9672,
+    "p_top20": 1.0,
+    "p_make_cut": 1.0
+   },
+   {
+    "player_name": "Sam Burns",
+    "r1_score": 67,
+    "p_win": 0.1116,
+    "p_top10": 0.8669,
+    "p_top20": 1.0,
+    "p_make_cut": 1.0
+   },
+   {
+    "player_name": "Michael Brennan",
+    "r1_score": 68,
+    "p_win": 0.0384,
+    "p_top10": 0.7396,
+    "p_top20": 1.0,
+    "p_make_cut": 1.0
+   },
+   {
+    "player_name": "Rickie Fowler",
+    "r1_score": 68,
+    "p_win": 0.0195,
+    "p_top10": 0.6023,
+    "p_top20": 1.0,
+    "p_make_cut": 1.0
+   },
+   {
+    "player_name": "Hideki Matsuyama",
+    "r1_score": 69,
+    "p_win": 0.0244,
+    "p_top10": 0.6736,
+    "p_top20": 1.0,
+    "p_make_cut": 1.0
+   },
+   {
+    "player_name": "Cameron Young",
+    "r1_score": 70,
+    "p_win": 0.0279,
+    "p_top10": 0.6365,
+    "p_top20": 1.0,
+    "p_make_cut": 1.0
+   },
+   {
+    "player_name": "Si Woo Kim",
+    "r1_score": 70,
+    "p_win": 0.023,
+    "p_top10": 0.6662,
+    "p_top20": 1.0,
+    "p_make_cut": 1.0
+   },
+   {
+    "player_name": "J.J. Spaun",
+    "r1_score": 70,
+    "p_win": 0.0156,
+    "p_top10": 0.6203,
+    "p_top20": 1.0,
+    "p_make_cut": 1.0
+   },
+   {
+    "player_name": "Robert MacIntyre",
+    "r1_score": 71,
+    "p_win": 0.01,
+    "p_top10": 0.5035,
+    "p_top20": 1.0,
+    "p_make_cut": 1.0
+   },
+   {
+    "player_name": "Ryan Gerard",
+    "r1_score": 71,
+    "p_win": 0.0094,
+    "p_top10": 0.4767,
+    "p_top20": 1.0,
+    "p_make_cut": 1.0
+   },
+   {
+    "player_name": "Keegan Bradley",
+    "r1_score": 71,
+    "p_win": 0.0028,
+    "p_top10": 0.3722,
+    "p_top20": 1.0,
+    "p_make_cut": 1.0
+   },
+   {
+    "player_name": "Sepp Straka",
+    "r1_score": 71,
+    "p_win": 0.0024,
+    "p_top10": 0.2839,
+    "p_top20": 1.0,
+    "p_make_cut": 1.0
+   },
+   {
+    "player_name": "Tom Kim",
+    "r1_score": 72,
+    "p_win": 0.0028,
+    "p_top10": 0.342,
+    "p_top20": 1.0,
+    "p_make_cut": 1.0
+   },
+   {
+    "player_name": "Chris Gotterup",
+    "r1_score": 73,
+    "p_win": 0.0034,
+    "p_top10": 0.3799,
+    "p_top20": 1.0,
+    "p_make_cut": 1.0
+   },
+   {
+    "player_name": "Jacob Bridgeman",
+    "r1_score": 74,
+    "p_win": 0.002,
+    "p_top10": 0.2435,
+    "p_top20": 1.0,
+    "p_make_cut": 1.0
+   },
+   {
+    "player_name": "Akshay Bhatia",
+    "r1_score": 74,
+    "p_win": 0.0007,
+    "p_top10": 0.1472,
+    "p_top20": 1.0,
+    "p_make_cut": 1.0
+   },
+   {
+    "player_name": "Justin Thomas",
+    "r1_score": 75,
+    "p_win": 0.0005,
+    "p_top10": 0.1486,
+    "p_top20": 1.0,
+    "p_make_cut": 1.0
+   },
+   {
+    "player_name": "Tiger Woods",
+    "r1_score": 77,
+    "p_win": 0.0,
+    "p_top10": 0.0004,
+    "p_top20": 1.0,
+    "p_make_cut": 1.0
+   }
+  ],
+  "bet_at": "Hard Rock",
+  "price_label": "US median",
+  "plays": [],
+  "note": "Tracking only since 2026-11-16: after-round-1 disagreements are graded, not flagged as plays.",
+  "tracked": [
+   {
+    "player_name": "Matt Fitzpatrick",
+    "market": "win",
+    "p_model": 0.2315,
+    "p_market_fair": 0.1724,
+    "best_price": 5.0,
+    "best_book": "US median",
+    "ev": 0.1574,
+    "need_price": 4.7522
+   }
+  ]
+ }
 }
