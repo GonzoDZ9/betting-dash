@@ -2650,11 +2650,12 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
     const cell = (w, l) => { const n = w + l; if (!n) return '<td class="num">—</td>'; const h = w / n; return `<td class="num">${w}-${l}<br><small class="${n >= 20 ? (h >= 0.524 ? 'hit-good' : 'hit-bad') : ''}">${Math.round(100 * h)}%</small></td>`; };
     const row = (name, v, cur) => { v = v || [0, 0, 0, 0]; return `<tr${cur ? ' class="cur"' : ''}><td class="wrap">${name}</td>${cell(v[0], v[1])}${cell(v[2], v[3])}</tr>`; };
     const table = (rows) => `<div class="scroll"><table><thead><tr><th></th><th class="num">All graded</th><th class="num">Last 7 days</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
-    const T = b.trig || {}, H = b.h2h || {}, M = b.meet || {}, F = b.form || {};
+    const T = b.trig || {}, H = b.h2h || {}, M = b.meet || {}, F = b.form || {}, S = b.side || {};
     host.innerHTML = `<h3>Review at ${k}</h3>`
       + '<h4>What triggered the pick</h4>' + table([row('Head-to-head only', T.H, true), row('Head-to-head and form agree', T.B, true), row('Form only (not recommended, tracked to compare)', T.F)])
       + '<h4>Head-to-head: how lopsided the meetings are</h4>' + table(['60', '65', '70', '75', '80'].map((t) => row(`${t}% or more on one side${t === '70' ? ' (current rule)' : ''}`, H[t], t === '70')))
       + '<h4>Head-to-head: how many meetings (current rule)</h4>' + table(['10-19', '20-39', '40+'].map((t) => row(`${t} meetings`, M[t])))
+      + "<h4>Head-to-head picks: where the players' own recent average sits</h4>" + table([row("Players' average total on the same side of the bar as the pick", S.same), row("Players' average total on the other side", S.other)])
       + "<h4>Players' form by itself</h4>" + table([row('Combined above 60% on one side', F['60']), row('Combined above 70% on one side', F['70'])])
       + `<div class="gm-note">Rebuilt with every daily update from all ${rv.n.toLocaleString()} graded matches on file since ${String(rv.since).slice(5).replace('-', '/')}. Each row is what that test would have picked from the numbers known before the match, so rows before 12/03 are a look back, not picks that were shown. It reports only; the rule changes only when you decide. At −110 a bet needs 52.4% to break even; rates are colored once a cell has 20 or more.</div>`;
   };

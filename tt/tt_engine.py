@@ -215,7 +215,9 @@ def pre_numbers(ta, tb, h=()):
     the two players' pooled last-20 matches over the bar."""
     return {"hn": len(h), "ho": [sum(1 for t in h if t > bar) for bar in BARS],
             "fn": len(ta) + len(tb) if len(ta) >= REC_MIN_MATCHES and len(tb) >= REC_MIN_MATCHES else 0,
-            "fo": [sum(1 for t in ta if t > bar) + sum(1 for t in tb if t > bar) for bar in BARS]}
+            "fo": [sum(1 for t in ta if t > bar) + sum(1 for t in tb if t > bar) for bar in BARS],
+            # the two players' average recent total (mean of their two averages), when both have 5+ matches
+            "fa": round((sum(ta) / float(len(ta)) + sum(tb) / float(len(tb))) / 2.0, 1) if len(ta) >= 5 and len(tb) >= 5 else None}
 
 
 def pick_key(id_a, id_b, ts):
@@ -358,7 +360,7 @@ def build_review(now):
     week = now - 7 * 86400
     bars = {}
     for i, bar in enumerate(BARS):
-        b = {"trig": {}, "h2h": {}, "meet": {}, "form": {}, "lg": {}}
+        b = {"trig": {}, "h2h": {}, "meet": {}, "form": {}, "lg": {}, "side": {}}
 
         def add(group, key, side, r):
             won = (r["tot"] > bar) == (side == "O")
@@ -379,6 +381,8 @@ def build_review(now):
                 add("trig", "B" if form else "H", meet, r)
                 add("lg", r.get("lg") or "Other", meet, r)
                 add("meet", "10-19" if hn < 20 else "20-39" if hn < 40 else "40+", meet, r)
+                if r.get("fa") is not None:      # do the players' own recent totals sit on the pick's side of the bar?
+                    add("side", "same" if (r["fa"] > bar) == (meet == "O") else "other", meet, r)
             elif form and not meet:
                 add("trig", "F", form, r)
             if hn >= H2H_MIN_MATCHES:
