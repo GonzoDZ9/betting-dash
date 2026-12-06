@@ -417,6 +417,7 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); }
   <div class="card" id="tt-review" hidden></div>
   <details class="tt-results" id="tt-results"><summary>Recent graded recommendations at this bar</summary><div class="scroll"><table><thead><tr><th>Match</th><th>Pick</th><th class="num">Total</th><th>Result</th></tr></thead><tbody id="tt-results-body"></tbody></table></div></details>
   <div class="sb-status" id="tt-status">Loading…</div>
+  <details class="tt-results" id="tt-today" open hidden><summary id="tt-today-sum"></summary><div class="scroll"><table class="sb-lb"><tbody id="tt-today-body"></tbody></table></div></details>
   <div class="empty" id="tt-empty" hidden>No upcoming matches for this filter. The list refills after the next daily update.</div>
   <div class="tt-grid" id="tt-grid"></div>
   <button class="sb-refresh" id="tt-more" hidden>Show more</button>
@@ -2641,6 +2642,27 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
     host.querySelector('#tt-perf-body').innerHTML = (leagues.length ? row('All leagues', all, 'tot') + leagues.map((lg) => row(lg, c[lg])).join('') : '<tr><td colspan="4">No graded recommendations at this bar yet.</td></tr>');
     host.querySelector('#tt-perf-note').textContent = `Wins-losses and hit rate of the recommendations at ${k}, graded since ${since.slice(5).replace('-', '/')} (when the current recommendation rule took effect). Slide the bar to see any other number. At −110 a bet needs 52.4% to break even; rates are colored once a cell has 10 or more picks.`;
   };
+  // Today's picks that have already started or finished at this bar: the same list the Scores tab shows,
+  // so the two tabs agree on the day (the cards below are only the matches still to come).
+  const drawToday = () => {
+    const host = $('tt-today'); if (!host) return;
+    const d = new Date(), iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const q = $('tt-q').value.trim().toLowerCase(), T = window.bmTrack, mine = T && T.view() === 'mine';
+    const key = (x) => ['TT', x.ts, x.a, x.bar, x.side].join('|');
+    const day = sbPicks(iso).filter((x) => (league === 'ALL' || x.lg === league) && (!q || (x.a + ' ' + x.b).toLowerCase().includes(q)) && (!mine || T.has(key(x))) && (show === 'all' || show === 'rec' || (show === 'over') === (x.side === 'O')));
+    const played = day.filter((x) => x.state !== 'pre'), toCome = day.length - played.length;
+    host.hidden = played.length === 0;
+    if (!played.length) return;
+    const rank = { in: 0, none: 1, post: 2 };
+    played.sort((x, y) => (rank[x.state] - rank[y.state]) || y.ts - x.ts);
+    const w = played.filter((x) => x.state === 'post' && x.won).length, l = played.filter((x) => x.state === 'post' && !x.won).length, wait = played.filter((x) => x.state === 'in').length, none = played.filter((x) => x.state === 'none').length;
+    $('tt-today-sum').textContent = `Today at ${barKey()}: ${day.length} pick${day.length === 1 ? '' : 's'} · ${w + l} finished (${w}-${l})` + (wait ? ` · ${wait} in play or awaiting result` : '') + (none ? ` · ${none} with no result` : '') + ` · ${toCome} still to come below`;
+    $('tt-today-body').innerHTML = played.map((x) => {
+      const k = key(x), on = T && T.has(k);
+      const res = x.state === 'post' ? `${x.tot} <span class="chip ${x.won ? 'win' : 'loss'}">${x.won ? 'Won' : 'Lost'}</span>` : `<span class="chip">${x.state === 'in' ? 'Awaiting result' : 'No result'}</span>`;
+      return `<tr><td class="trk-c">${T ? `<button class="trk-btn" data-key="${esc(k)}" aria-pressed="${on}" title="${on ? 'In my picks. Tap to remove.' : 'Add to my picks'}">${on ? '✓' : '+'}</button>` : ''}</td><td>${new Date(x.ts * 1000).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</td><td style="white-space: normal">${esc(x.a)} vs ${esc(x.b)}<br><span class="pk">${x.side === 'O' ? 'Over' : 'Under'} ${x.bar} · ${esc(x.lg || '')}</span></td><td class="n">${res}</td></tr>`;
+    }).join('');
+  };
   // Standing review (feed.review, rebuilt by the engine on every daily pull from every graded match on file)
   const drawReview = () => {
     const host = $('tt-review'); if (!host) return;
@@ -2673,7 +2695,7 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
       + tile('Last 7 days', wl(wk[0], wk[1]), pct(wk[0], wk[1]))
       + tile('Last 30 days', wl(mo[0], mo[1]), pct(mo[0], mo[1]))
       + tile('Open picks', String(pending.length), live ? live + ' started, awaiting result' : 'results are checked every 5 minutes while the dashboard is open');
-    drawPerf(); drawReview();
+    drawPerf(); drawReview(); drawToday();
     const rec = (tr.recent || []).filter((r) => r.recs && r.recs[k]);
     $('tt-results').hidden = rec.length === 0;
     $('tt-results-body').innerHTML = rec.slice(0, 200).map((r) => {
