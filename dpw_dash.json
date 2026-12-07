@@ -17,9 +17,9 @@
    {
     "event": "Nedbank Golf Challenge in honour of Gary Player",
     "start_date": "2026-12-03",
-    "settled": false,
+    "settled": true,
     "plays": 0,
-    "cashed": null,
+    "cashed": 0,
     "units": null
    },
    {
@@ -40,9 +40,9 @@
    {
     "event": "Nedbank Golf Challenge in honour of Gary Player",
     "start_date": "2026-12-03",
-    "settled": false,
+    "settled": true,
     "plays": 0,
-    "cashed": null,
+    "cashed": 0,
     "units": null
    },
    {
@@ -63,9 +63,9 @@
    {
     "event": "Nedbank Golf Challenge in honour of Gary Player",
     "start_date": "2026-12-03",
-    "settled": false,
+    "settled": true,
     "plays": 0,
-    "cashed": null,
+    "cashed": 0,
     "units": null
    },
    {
@@ -87,10 +87,10 @@
    {
     "event": "Nedbank Golf Challenge in honour of Gary Player",
     "start_date": "2026-12-03",
-    "settled": false,
+    "settled": true,
     "plays": 5,
-    "cashed": null,
-    "units": null
+    "cashed": 0,
+    "units": -5.0
    },
    {
     "event": "DP World Tour Championship",
@@ -101,8 +101,8 @@
     "units": -11.0
    }
   ],
-  "plays": 11,
-  "units": -11.0,
+  "plays": 16,
+  "units": -16.0,
   "roi": -1.0
  },
  "tracked_v1": 5,
@@ -112,9 +112,9 @@
    {
     "event": "Nedbank Golf Challenge in honour of Gary Player",
     "start_date": "2026-12-03",
-    "settled": false,
+    "settled": true,
     "plays": 0,
-    "cashed": null,
+    "cashed": 0,
     "units": null
    },
    {
@@ -618,5 +618,28 @@
  ],
  "plays": [],
  "watch": [],
- "blend_win": []
+ "blend_win": [],
+ "history_rec": {
+  "events": [
+   {
+    "event": "Nedbank Golf Challenge in honour of Gary Player",
+    "start_date": "2026-12-03",
+    "settled": true,
+    "plays": 0,
+    "cashed": 0,
+    "units": null
+   },
+   {
+    "event": "DP World Tour Championship",
+    "start_date": "2026-11-12",
+    "settled": true,
+    "plays": 0,
+    "cashed": 0,
+    "units": null
+   }
+  ],
+  "plays": 0,
+  "units": 0.0,
+  "roi": null
+ }
 }

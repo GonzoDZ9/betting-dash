@@ -17,9 +17,9 @@
    {
     "event": "Hero World Challenge",
     "start_date": "2026-12-03",
-    "settled": false,
+    "settled": true,
     "plays": 0,
-    "cashed": null,
+    "cashed": 0,
     "units": null
    },
    {
@@ -56,9 +56,9 @@
    {
     "event": "Hero World Challenge",
     "start_date": "2026-12-03",
-    "settled": false,
+    "settled": true,
     "plays": 0,
-    "cashed": null,
+    "cashed": 0,
     "units": null
    },
    {
@@ -95,9 +95,9 @@
    {
     "event": "Hero World Challenge",
     "start_date": "2026-12-03",
-    "settled": false,
+    "settled": true,
     "plays": 0,
-    "cashed": null,
+    "cashed": 0,
     "units": null
    },
    {
@@ -135,9 +135,9 @@
    {
     "event": "Hero World Challenge",
     "start_date": "2026-12-03",
-    "settled": false,
+    "settled": true,
     "plays": 0,
-    "cashed": null,
+    "cashed": 0,
     "units": null
    },
    {
@@ -176,9 +176,9 @@
    {
     "event": "Hero World Challenge",
     "start_date": "2026-12-03",
-    "settled": false,
+    "settled": true,
     "plays": 0,
-    "cashed": null,
+    "cashed": 0,
     "units": null
    },
    {
@@ -596,31 +596,31 @@
     {
      "event": "Hero World Challenge",
      "start_date": "2026-12-03",
-     "settled": false,
-     "plays": 1,
-     "cashed": null,
+     "settled": true,
+     "plays": 0,
+     "cashed": 0,
      "units": null
     },
     {
      "event": "The RSM Classic",
      "start_date": "2026-11-19",
      "settled": true,
-     "plays": 2,
+     "plays": 0,
      "cashed": 0,
-     "units": -2.0
+     "units": null
     },
     {
      "event": "World Wide Technology Championship",
      "start_date": "2026-11-05",
      "settled": true,
-     "plays": 7,
+     "plays": 0,
      "cashed": 0,
-     "units": -7.0
+     "units": null
     }
    ],
-   "plays": 9,
-   "units": -9.0,
-   "roi": -1.0
+   "plays": 0,
+   "units": 0.0,
+   "roi": null
   },
   "leaderboard": [
    {
@@ -799,6 +799,76 @@
     "ev": 0.1574,
     "need_price": 4.7522
    }
-  ]
+  ],
+  "history_v1": {
+   "events": [
+    {
+     "event": "Hero World Challenge",
+     "start_date": "2026-12-03",
+     "settled": true,
+     "plays": 1,
+     "cashed": 0,
+     "units": -1.0
+    },
+    {
+     "event": "The RSM Classic",
+     "start_date": "2026-11-19",
+     "settled": true,
+     "plays": 2,
+     "cashed": 0,
+     "units": -2.0
+    },
+    {
+     "event": "World Wide Technology Championship",
+     "start_date": "2026-11-05",
+     "settled": true,
+     "plays": 7,
+     "cashed": 0,
+     "units": -7.0
+    }
+   ],
+   "plays": 10,
+   "units": -10.0,
+   "roi": -1.0
+  }
+ },
+ "history_rec": {
+  "events": [
+   {
+    "event": "Hero World Challenge",
+    "start_date": "2026-12-03",
+    "settled": true,
+    "plays": 0,
+    "cashed": 0,
+    "units": null
+   },
+   {
+    "event": "The RSM Classic",
+    "start_date": "2026-11-19",
+    "settled": true,
+    "plays": 0,
+    "cashed": 0,
+    "units": null
+   },
+   {
+    "event": "Austin Championship presented by Compliance Solutions",
+    "start_date": "2026-11-12",
+    "settled": true,
+    "plays": 0,
+    "cashed": 0,
+    "units": null
+   },
+   {
+    "event": "World Wide Technology Championship",
+    "start_date": "2026-11-05",
+    "settled": true,
+    "plays": 0,
+    "cashed": 0,
+    "units": null
+   }
+  ],
+  "plays": 0,
+  "units": 0.0,
+  "roi": null
  }
 }
