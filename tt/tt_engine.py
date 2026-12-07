@@ -314,6 +314,10 @@ def grade(track, pages, read, now, light=False):
         if p.get("rv") == RULE_V:
             if "split" in track:
                 add_split(track["split"], p.get("lg"), p["recs"], res)
+            sd = track.setdefault("sides", {}).setdefault(day, {})
+            for bar, side in p["recs"].items():
+                won = (res > float(bar)) == (side == "O")
+                sd.setdefault(bar, [0, 0, 0, 0])[(0 if side == "O" else 2) + (0 if won else 1)] += 1
             td = track.setdefault("trig", {}).setdefault(day, {})
             for bar, side in list(p["recs"].items()) + list((p.get("shadow") or {}).items()):
                 tag = (p.get("tag") or {}).get(bar) if bar in p["recs"] else "F"
@@ -326,6 +330,44 @@ def grade(track, pages, read, now, light=False):
     track["open"] = still
     track["recent"] = sorted([r for r in track["recent"] if r["ts"] > now - 4 * 86400], key=lambda r: -r["ts"])
     return settled
+
+
+def sides_from_archive(since_ts):
+    """{day: {bar: [over W, over L, under W, under L]}} for every archived match graded under the
+    current rule (start time from since_ts on). Lets the page keep a record when the over bar and
+    the under bar are different numbers. Used once, to fill in the days before this table existed."""
+    out = {}
+    if not os.path.isdir(GRADED_DIR):
+        return out
+    for name in sorted(os.listdir(GRADED_DIR)):
+        if not name.endswith(".jsonl"):
+            continue
+        with open(os.path.join(GRADED_DIR, name)) as f:
+            for line in f:
+                try:
+                    r = json.loads(line)
+                except Exception:
+                    continue
+                if r.get("ts", 0) < (since_ts or 0) or str(r.get("k", "")).startswith("seed-"):
+                    continue
+                hn, fn = r.get("hn", 0), r.get("fn", 0)
+                if hn < H2H_MIN_MATCHES:
+                    continue
+                day = dt.datetime.utcfromtimestamp(r["ts"]).strftime("%Y-%m-%d")
+                for i, bar in enumerate(BARS):
+                    hp = r["ho"][i] / float(hn)
+                    meet = "O" if hp >= H2H_PCT else "U" if (1 - hp) >= H2H_PCT else None
+                    if not meet:
+                        continue
+                    if fn:
+                        fp = r["fo"][i] / float(fn)
+                        form = "O" if fp > REC_PCT else "U" if (1 - fp) > REC_PCT else None
+                        if form and form != meet:
+                            continue
+                    won = (r["tot"] > bar) == (meet == "O")
+                    v = out.setdefault(day, {}).setdefault("%.1f" % bar, [0, 0, 0, 0])
+                    v[(0 if meet == "O" else 2) + (0 if won else 1)] += 1
+    return out
 
 
 def flush_archive():
@@ -470,6 +512,8 @@ def grade_only():
         return pages[slug]
 
     ensure_split(track)
+    if "sides" not in track and track.get("rule_v") == RULE_V:
+        track["sides"] = sides_from_archive(track.get("rule_ts"))
     settled = grade(track, pages, read, now, light=True)
     flush_archive()
     if settled:
@@ -478,7 +522,7 @@ def grade_only():
         out["graded_at"] = dt.datetime.utcfromtimestamp(now).strftime("%Y-%m-%dT%H:%M:%SZ")
         out["track"] = {"since": track.get("since"), "days": track["days"], "recent": track["recent"],
                         "split": track.get("split", {}), "split_since": track.get("split_since"),
-                        "rule_ts": track.get("rule_ts"), "trig": track.get("trig", {}),
+                        "rule_ts": track.get("rule_ts"), "trig": track.get("trig", {}), "sides": track.get("sides", {}),
                         "open": [{"ts": p["ts"], "recs": p["recs"]} for p in track["open"] if p["recs"]]}
         with open(OUTFILE, "w") as f:
             json.dump(out, f, separators=(",", ":"))
@@ -562,6 +606,9 @@ def main():
         track["split"] = {}
         track["split_since"] = dt.datetime.utcfromtimestamp(now).strftime("%Y-%m-%d")
         track["trig"] = {}
+        track["sides"] = {}
+    if "sides" not in track:
+        track["sides"] = sides_from_archive(track.get("rule_ts"))
     grade(track, pages, read, now)
     open_by_key = {p["key"]: p for p in track["open"]}
 
@@ -648,7 +695,7 @@ def main():
                    "requests": STATS["requests"], "errors": STATS["errors"], "truncated": truncated},
         "track": {"since": track["since"], "days": track["days"], "recent": track["recent"],
                   "split": track.get("split", {}), "split_since": track.get("split_since"),
-                  "rule_ts": track.get("rule_ts"), "trig": track.get("trig", {}),
+                  "rule_ts": track.get("rule_ts"), "trig": track.get("trig", {}), "sides": track.get("sides", {}),
                   "open": [{"ts": p["ts"], "recs": p["recs"]} for p in track["open"] if p["recs"]]},
         "review": review,
         "matches": matches,

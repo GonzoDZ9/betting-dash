@@ -403,9 +403,10 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); }
   </section>
 <section class="page" id="tt" hidden>
   <h2>Table Tennis <small id="tt-sub">match totals</small></h2>
-  <p class="note" style="color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin-top: 0">Pick a bar. For each upcoming match you get how often each player's last 5, 10, 15 and 20 matches finished over or under it, the average total with its gap to the bar, and the same for the two players' head-to-head meetings. A match is <b>recommended</b> at a bar when the two players have met at least 10 times and at least 70% of those meetings finished on one side of it. The players' recent form (their last 20 matches each, combined) no longer makes a pick by itself: if it is above 70% the opposite way, the match is not recommended. This rule took effect on Dec 3 2026 after the first review; the review card below is rebuilt with every daily update. Every recommendation is recorded when it is first listed and graded from the final total once the feed picks it up. The match list is rebuilt once a day from tabletennistotals.com's public pages; no sportsbook lines or odds are used, so units assume 1 unit a pick at −110. Check your book's line before betting.</p>
+  <p class="note" style="color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin-top: 0">Pick two bars: the <b>over bar</b> decides which overs are picks and the <b>under bar</b> decides which unders are (set them to the same number to use one bar). A match is shown as recommended only if it is an over at the over bar or an under at the under bar. For each upcoming match you get how often each player's last 5, 10, 15 and 20 matches finished over or under it, the average total with its gap to the bar, and the same for the two players' head-to-head meetings. A match is <b>recommended</b> at a bar when the two players have met at least 10 times and at least 70% of those meetings finished on one side of it. The players' recent form (their last 20 matches each, combined) no longer makes a pick by itself: if it is above 70% the opposite way, the match is not recommended. This rule took effect on Dec 3 2026 after the first review; the review card below is rebuilt with every daily update. Every recommendation is recorded when it is first listed and graded from the final total once the feed picks it up. The match list is rebuilt once a day from tabletennistotals.com's public pages; no sportsbook lines or odds are used, so units assume 1 unit a pick at −110. Check your book's line before betting.</p>
   <div class="tt-controls">
-    <label class="tt-bar">Bar <select id="tt-bar" aria-label="Total points bar"></select></label>
+    <label class="tt-bar">Over bar <select id="tt-bar" aria-label="Over bar"></select></label>
+    <label class="tt-bar">Under bar <select id="tt-ubar" aria-label="Under bar"></select></label>
     <span class="sb-sports" role="group" aria-label="League" id="tt-leagues" style="margin-left: 0"></span>
     <span class="sb-sports" role="group" aria-label="Show" id="tt-show" style="margin-left: 0"><button data-show="all" aria-pressed="true">All</button><button data-show="rec" aria-pressed="false">Recommended</button><button data-show="over" aria-pressed="false">Over</button><button data-show="under" aria-pressed="false">Under</button></span>
     <select id="tt-sort" aria-label="Sort"><option value="time">Sort: start time</option><option value="strength">Sort: strongest rate</option><option value="gap">Sort: biggest average gap</option></select>
@@ -1343,7 +1344,7 @@ const drawOverview = () => {
   if (ttApi() && window.bmTrack.view() !== 'mine') {
     const A = ttApi(); const card = document.createElement('div'); card.className = 'card';
     const h3 = document.createElement('h3'); h3.textContent = 'Table Tennis'; card.appendChild(h3);
-    const note = document.createElement('p'); note.className = 'note'; note.textContent = `Bar ${A.bar()} (change it on the Table Tennis tab) · a player on one side in more than 75% of their last 20, and the other not above 75% the opposite way · updated ${new Date(A.updated()).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' })}`; card.appendChild(note);
+    const note = document.createElement('p'); note.className = 'note'; note.textContent = `Bars: ${A.bar()} (change them on the Table Tennis tab) · 10+ meetings with 70% or more on one side, unless the players' recent form is above 70% the other way · updated ${new Date(A.updated()).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' })}`; card.appendChild(note);
     const h4 = document.createElement('h4'); h4.replaceChildren('Recommended', Object.assign(document.createElement('small'), { textContent: `${ttP.length}` })); card.appendChild(h4);
     if (!ttP.length) { const e = document.createElement('div'); e.className = 'empty'; e.textContent = `No upcoming matches clear the rule at bar ${A.bar()}.`; card.appendChild(e); }
     else {
@@ -2470,18 +2471,36 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
   let feed = null, failed = false, league = 'ALL', show = 'all', shown = PAGE, bar = 74.5;
   try { const b = Number(localStorage.getItem('tt-bar')); if (b >= 62.5 && b <= 80.5) bar = b; } catch (e) { /* no storage */ }
   const barKey = () => bar.toFixed(1);
-  const sel = $('tt-bar');
+  // Two bars: the over bar (bar) decides which overs are picks, the under bar (ubar) decides which unders are.
+  let ubar = bar, rvSide = 'O';
+  try { const b = Number(localStorage.getItem('tt-ubar')); if (b >= 62.5 && b <= 80.5) ubar = b; } catch (e) { /* no storage */ }
+  const uKey = () => ubar.toFixed(1);
+  const barOf = (side) => (side === 'U' ? ubar : bar);
+  const keyOf = (side) => barOf(side).toFixed(1);
+  const sideAt = (recs) => (!recs ? null : recs[barKey()] === 'O' ? 'O' : recs[uKey()] === 'U' ? 'U' : null);
+  const barLabel = () => (bar === ubar ? barKey() : `over ${barKey()} / under ${uKey()}`);
+  // one day's wins and losses for the two bars: overs at the over bar plus unders at the under bar
+  const dayWL = (tr, d) => {
+    const sd = tr.sides && tr.sides[d];
+    if (sd) { const o = sd[barKey()] || [0, 0, 0, 0], u = sd[uKey()] || [0, 0, 0, 0]; return [o[0] + u[2], o[1] + u[3]]; }
+    if (bar === ubar) { const v = (tr.days && tr.days[d] || {})[barKey()]; if (v) return [v[0], v[1]]; }
+    return [0, 0];
+  };
+  const dayKeys = (tr) => [...new Set([...Object.keys(tr.days || {}), ...Object.keys(tr.sides || {})])].sort();
+  const sel = $('tt-bar'), usel = $('tt-ubar');
   for (let b = 62.5; b <= 80.5; b += 1) sel.add(new Option(b.toFixed(1), b.toFixed(1)));
   sel.value = barKey();
+  for (let b = 62.5; b <= 80.5; b += 1) usel.add(new Option(b.toFixed(1), b.toFixed(1)));
+  usel.value = uKey();
   const sgn = (x) => (x > 0 ? '+' : x < 0 ? '−' : '±') + Math.abs(x).toFixed(1);
   const when = (ts) => new Date(ts * 1000).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
   // over/under record of a list of totals at the current bar
-  const stat = (t) => {
+  const stat = (t, cb = bar) => {
     if (!t || !t.length) return null;
-    const o = t.filter((x) => x > bar).length, avg = t.reduce((a, b) => a + b, 0) / t.length;
-    return { n: t.length, o, u: t.length - o, op: Math.round(100 * o / t.length), avg, gap: Math.round(avg * 10) / 10 - bar };
+    const o = t.filter((x) => x > cb).length, avg = t.reduce((a, b) => a + b, 0) / t.length;
+    return { n: t.length, o, u: t.length - o, op: Math.round(100 * o / t.length), avg, gap: Math.round(avg * 10) / 10 - cb };
   };
-  const win = (t, k) => (t && t.length > k - 5 ? stat(t.slice(0, k)) : null);
+  const win = (t, k, cb = bar) => (t && t.length > k - 5 ? stat(t.slice(0, k), cb) : null);
   const cell = (label, w, k) => {
     if (!w) return `<div class="tt-cell"><div class="w">${label}</div><div class="p">–</div><div class="a">&nbsp;</div></div>`;
     const side = w.op > 50 ? 'O' : w.op < 50 ? 'U' : '';
@@ -2490,31 +2509,32 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
       + `<div class="p ${side}${pct > 75 ? ' strong' : ''}">${side ? side + ' ' + pct + '%' : '50/50'}</div>`
       + `<div class="a">${w.avg.toFixed(1)} <span>${sgn(w.gap)}</span></div></div>`;
   };
-  const block = (name, sub, t, withAll) => `<div class="tt-block"><div class="tt-name"><b>${esc(name)}</b><span>${sub}</span></div>`
-    + `<div class="tt-cells">${WIN.map((k) => cell('L' + k, win(t, k), k)).join('')}${withAll ? cell('All', stat(t)) : '<div class="tt-cell"></div>'}</div></div>`;
-  const recOf = (m) => (m.rec || {})[barKey()] || null;
+  const block = (name, sub, t, withAll, cb = bar) => `<div class="tt-block"><div class="tt-name"><b>${esc(name)}</b><span>${sub}</span></div>`
+    + `<div class="tt-cells">${WIN.map((k) => cell('L' + k, win(t, k, cb), k)).join('')}${withAll ? cell('All', stat(t, cb)) : '<div class="tt-cell"></div>'}</div></div>`;
+  const recOf = (m) => sideAt(m.rec);
+  const cardBar = (m) => barOf(recOf(m) || 'O');     // the bar a match's numbers are measured against
   // "my picks" button: the same key the Scores tab uses, so a pick marked on either tab shows on both
-  const mineKey = (m) => { const sd = recOf(m); return sd ? ['TT', m.ts, m.a.name, barKey(), sd].join('|') : null; };
+  const mineKey = (m) => { const sd = recOf(m); return sd ? ['TT', m.ts, m.a.name, keyOf(sd), sd].join('|') : null; };
   const mineBtn = (m) => { const k = mineKey(m); if (!k || !window.bmTrack) return ''; const on = window.bmTrack.has(k); return `<button class="trk-btn" data-key="${esc(k)}" aria-pressed="${on}" aria-label="${on ? 'Remove from my picks' : 'Add to my picks'}" title="${on ? 'In my picks. Tap to remove.' : 'Add to my picks'}">${on ? '✓' : '+'}</button>`; };
   const card = (m) => {
-    const r = recOf(m), h = m.h || [], li = limitInfo(m);
+    const r = recOf(m), h = m.h || [], li = limitInfo(m), cb = cardBar(m), ck = cb.toFixed(1);
     const chips = [`<span class="chip">${esc(m.lg || '')}</span>`];
-    if (r) chips.push(`<span class="chip tt-${r}">Recommended: ${r === 'O' ? 'Over' : 'Under'} ${barKey()}</span>`);
+    if (r) chips.push(`<span class="chip tt-${r}">Recommended: ${r === 'O' ? 'Over' : 'Under'} ${ck}</span>`);
     const foot = [];
-    const a20 = win(m.a.t, 20), b20 = win(m.b.t, 20), a10 = win(m.a.t, 10), b10 = win(m.b.t, 10);
-    if (a20 && b20) { const v = (a20.avg + b20.avg) / 2; foot.push(`Players' L20 average <b>${v.toFixed(1)}</b> (${sgn(Math.round(v * 10) / 10 - bar)} vs ${barKey()})`); }
-    if (a10 && b10) { const v = (a10.avg + b10.avg) / 2; foot.push(`L10 <b>${v.toFixed(1)}</b> (${sgn(Math.round(v * 10) / 10 - bar)})`); }
+    const a20 = win(m.a.t, 20, cb), b20 = win(m.b.t, 20, cb), a10 = win(m.a.t, 10, cb), b10 = win(m.b.t, 10, cb);
+    if (a20 && b20) { const v = (a20.avg + b20.avg) / 2; foot.push(`Players' L20 average <b>${v.toFixed(1)}</b> (${sgn(Math.round(v * 10) / 10 - cb)} vs ${ck})`); }
+    if (a10 && b10) { const v = (a10.avg + b10.avg) / 2; foot.push(`L10 <b>${v.toFixed(1)}</b> (${sgn(Math.round(v * 10) / 10 - cb)})`); }
     if (h.length) foot.push('Last meetings: ' + h.slice(0, 6).map((x) => `<b>${x}</b>`).join(', '));
     return `<article class="tt-card${r ? ' lean-' + r : ''}"><div class="tt-top">${mineBtn(m)}<span class="when">${when(m.ts)}</span>${chips.join('')}</div>`
       + `<div class="tt-vs">${esc(m.a.name)} <span>vs</span> ${esc(m.b.name)}</div>`
       + (li ? `<div class="tt-limit tt-lim-${li.side}"><div><div class="k">${li.label}</div><div class="s">${li.ignore}</div></div><div class="v">${li.text}</div></div>` : '')
-      + block(m.a.name, m.a.t.length ? '' : 'no history', m.a.t, false)
-      + block(m.b.name, m.b.t.length ? '' : 'no history', m.b.t, false)
-      + block('Head-to-head', h.length ? h.length + ' meeting' + (h.length === 1 ? '' : 's') : 'no meetings found', h, true)
+      + block(m.a.name, m.a.t.length ? '' : 'no history', m.a.t, false, cb)
+      + block(m.b.name, m.b.t.length ? '' : 'no history', m.b.t, false, cb)
+      + block('Head-to-head', h.length ? h.length + ' meeting' + (h.length === 1 ? '' : 's') : 'no meetings found', h, true, cb)
       + (foot.length ? `<div class="tt-foot">${foot.join(' · ')}</div>` : '') + '</article>';
   };
-  const strength = (m) => { const a = win(m.a.t, 20), b = win(m.b.t, 20); return a && b ? Math.abs((a.op + b.op) / 2 - 50) : -1; };
-  const gapOf = (m) => { const a = win(m.a.t, 20), b = win(m.b.t, 20); return a && b ? Math.abs((a.avg + b.avg) / 2 - bar) : -1; };
+  const strength = (m) => { const a = win(m.a.t, 20, cardBar(m)), b = win(m.b.t, 20, cardBar(m)); return a && b ? Math.abs((a.op + b.op) / 2 - 50) : -1; };
+  const gapOf = (m) => { const a = win(m.a.t, 20), b = win(m.b.t, 20); return a && b ? Math.abs((a.avg + b.avg) / 2 - cardBar(m)) : -1; };
   const upcoming = () => { const now = Date.now() / 1000 - 300; return feed.matches.filter((m) => m.ts >= now); };
   const rows = () => {
     const q = $('tt-q').value.trim().toLowerCase();
@@ -2547,16 +2567,17 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
     for (const m of feed.matches || []) { const lv = live[m.id]; if (!lv || !m.rec || !Object.keys(m.rec).length || seen.has(m.ts + '|' + m.a.name)) continue; gone.push(m); if (lv[0] !== 'void') add.push({ ts: m.ts, lg: m.lg, a: m.a.name, b: m.b.name, tot: lv[0], recs: m.rec, live: true }); }
     trkAt = trkVer; trkFeed = feed;
     if (!gone.length) { trkCache = base; return base; }
-    const days = JSON.parse(JSON.stringify(base.days || {})), split = base.split && Object.keys(base.split).length ? JSON.parse(JSON.stringify(base.split)) : null, open = (base.open || []).slice();
+    const days = JSON.parse(JSON.stringify(base.days || {})), split = base.split && Object.keys(base.split).length ? JSON.parse(JSON.stringify(base.split)) : null, sides = base.sides ? JSON.parse(JSON.stringify(base.sides)) : null, open = (base.open || []).slice();
     for (const m of gone) { const sig = JSON.stringify(m.rec); const i = open.findIndex((q) => q.ts === m.ts && JSON.stringify(q.recs) === sig); if (i >= 0) open.splice(i, 1); }
     for (const r of add) {
       const d = new Date(r.ts * 1000).toISOString().slice(0, 10), dd = days[d] || (days[d] = {});
       for (const [k, side] of Object.entries(r.recs)) {
         const won = (r.tot > Number(k)) === (side === 'O'); const wl = dd[k] || (dd[k] = [0, 0]); wl[won ? 0 : 1] += 1;
         if (split) { const lg = split[r.lg] || (split[r.lg] = {}); const v = lg[k] || (lg[k] = [0, 0, 0, 0]); v[(side === 'O' ? 0 : 2) + (won ? 0 : 1)] += 1; }
+        if (sides) { const sd = sides[d] || (sides[d] = {}); const v = sd[k] || (sd[k] = [0, 0, 0, 0]); v[(side === 'O' ? 0 : 2) + (won ? 0 : 1)] += 1; }
       }
     }
-    trkCache = { ...base, days, split: split || base.split, open, recent: add.concat(base.recent || []).sort((x, y) => y.ts - x.ts) };
+    trkCache = { ...base, days, split: split || base.split, sides: sides || base.sides, open, recent: add.concat(base.recent || []).sort((x, y) => y.ts - x.ts) };
     return trkCache;
   };
   // the site's page-data format: a flat array of cross-referenced values (same decoding as tt_engine.py)
@@ -2590,7 +2611,7 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
       const now = Date.now() / 1000, k = barKey(), seen = new Set(); for (const r of (feed.track || {}).recent || []) seen.add(r.ts + '|' + r.a);
       const cand = (feed.matches || []).filter((m) => m.rec && Object.keys(m.rec).length && m.ts < now - 20 * 60 && m.ts > now - 2 * 86400 && !live[m.id] && !seen.has(m.ts + '|' + m.a.name)
         && Date.now() - (tried[m.id] || 0) > (now - m.ts > 3 * 3600 ? 30 : 4) * 60000)
-        .sort((x, y) => ((y.rec[k] ? 1 : 0) - (x.rec[k] ? 1 : 0)) || (y.ts - x.ts));
+        .sort((x, y) => ((recOf(y) ? 1 : 0) - (recOf(x) ? 1 : 0)) || (y.ts - x.ts));
       for (const m of cand) {
         if (reads >= 24) break;
         const ids = String(m.id).split('-').slice(0, 2); let res = null;
@@ -2620,8 +2641,8 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
   const RULE_TS = 1795889653, RULE_SINCE = '2026-11-28';
   const perfCounts = () => {
     const tr = TRK() || {}, k = barKey(), out = {};
-    if (tr.split && Object.keys(tr.split).length) { for (const lg of Object.keys(tr.split)) { const v = tr.split[lg][k]; if (v) out[lg] = v.slice(); } return out; }
-    for (const r of tr.recent || []) { if (r.ts < (tr.rule_ts || RULE_TS)) continue; const side = r.recs && r.recs[k]; if (!side) continue; const won = (r.tot > bar) === (side === 'O'); const v = out[r.lg] || (out[r.lg] = [0, 0, 0, 0]); v[(side === 'O' ? 0 : 2) + (won ? 0 : 1)] += 1; }
+    if (tr.split && Object.keys(tr.split).length) { for (const lg of Object.keys(tr.split)) { const o = tr.split[lg][k], u = tr.split[lg][uKey()]; if (o || u) { const v = [o ? o[0] : 0, o ? o[1] : 0, u ? u[2] : 0, u ? u[3] : 0]; if (v[0] + v[1] + v[2] + v[3]) out[lg] = v; } } return out; }
+    for (const r of tr.recent || []) { if (r.ts < (tr.rule_ts || RULE_TS)) continue; const side = sideAt(r.recs); if (!side) continue; const won = (r.tot > barOf(side)) === (side === 'O'); const v = out[r.lg] || (out[r.lg] = [0, 0, 0, 0]); v[(side === 'O' ? 0 : 2) + (won ? 0 : 1)] += 1; }
     return out;
   };
   const drawPerf = () => {
@@ -2635,12 +2656,14 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
     host.hidden = false;
     const had = host.querySelector('#tt-slide');
     if (!had) {
-      host.innerHTML = '<h3>Recommendation performance</h3><div class="tt-slide"><span>Bar</span><input type="range" id="tt-slide" min="62.5" max="80.5" step="1" aria-label="Bar for the performance table"><b id="tt-slide-v"></b></div><div class="scroll"><table><thead><tr><th>League</th><th class="num">All picks</th><th class="num">Overs</th><th class="num">Unders</th></tr></thead><tbody id="tt-perf-body"></tbody></table></div><div class="gm-note" id="tt-perf-note"></div>';
+      host.innerHTML = '<h3>Recommendation performance</h3><div class="tt-slide"><span>Over bar</span><input type="range" id="tt-slide" min="62.5" max="80.5" step="1" aria-label="Over bar"><b id="tt-slide-v"></b></div><div class="tt-slide"><span>Under bar</span><input type="range" id="tt-uslide" min="62.5" max="80.5" step="1" aria-label="Under bar"><b id="tt-uslide-v"></b></div><div class="scroll"><table><thead><tr><th>League</th><th class="num">All picks</th><th class="num">Overs</th><th class="num">Unders</th></tr></thead><tbody id="tt-perf-body"></tbody></table></div><div class="gm-note" id="tt-perf-note"></div>';
       host.querySelector('#tt-slide').addEventListener('input', (e) => { const sel = $('tt-bar'); const v = Number(e.target.value).toFixed(1); if (sel.value !== v) { sel.value = v; sel.dispatchEvent(new Event('change')); } });
+      host.querySelector('#tt-uslide').addEventListener('input', (e) => { const us = $('tt-ubar'); const v = Number(e.target.value).toFixed(1); if (us.value !== v) { us.value = v; us.dispatchEvent(new Event('change')); } });
     }
     host.querySelector('#tt-slide').value = String(bar); host.querySelector('#tt-slide-v').textContent = k;
-    host.querySelector('#tt-perf-body').innerHTML = (leagues.length ? row('All leagues', all, 'tot') + leagues.map((lg) => row(lg, c[lg])).join('') : '<tr><td colspan="4">No graded recommendations at this bar yet.</td></tr>');
-    host.querySelector('#tt-perf-note').textContent = `Wins-losses and hit rate of the recommendations at ${k}, graded since ${since.slice(5).replace('-', '/')} (when the current recommendation rule took effect). Slide the bar to see any other number. At −110 a bet needs 52.4% to break even; rates are colored once a cell has 10 or more picks.`;
+    host.querySelector('#tt-uslide').value = String(ubar); host.querySelector('#tt-uslide-v').textContent = uKey();
+    host.querySelector('#tt-perf-body').innerHTML = (leagues.length ? row('All leagues', all, 'tot') + leagues.map((lg) => row(lg, c[lg])).join('') : '<tr><td colspan="4">No graded recommendations at these bars yet.</td></tr>');
+    host.querySelector('#tt-perf-note').textContent = `Wins-losses and hit rate of the recommendations: overs at the over bar (${k}) and unders at the under bar (${uKey()}), graded since ${since.slice(5).replace('-', '/')} (when the current recommendation rule took effect). Slide either bar to see any other number. At −110 a bet needs 52.4% to break even; rates are colored once a cell has 10 or more picks.`;
   };
   // Today's picks that have already started or finished at this bar: the same list the Scores tab shows,
   // so the two tabs agree on the day (the cards below are only the matches still to come).
@@ -2656,7 +2679,7 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
     const rank = { in: 0, none: 1, post: 2 };
     played.sort((x, y) => (rank[x.state] - rank[y.state]) || y.ts - x.ts);
     const w = played.filter((x) => x.state === 'post' && x.won).length, l = played.filter((x) => x.state === 'post' && !x.won).length, wait = played.filter((x) => x.state === 'in').length, none = played.filter((x) => x.state === 'none').length;
-    $('tt-today-sum').textContent = `Today at ${barKey()}: ${day.length} pick${day.length === 1 ? '' : 's'} · ${w + l} finished (${w}-${l})` + (wait ? ` · ${wait} in play or awaiting result` : '') + (none ? ` · ${none} with no result` : '') + ` · ${toCome} still to come below`;
+    $('tt-today-sum').textContent = `Today (${barLabel()}): ${day.length} pick${day.length === 1 ? '' : 's'} · ${w + l} finished (${w}-${l})` + (wait ? ` · ${wait} in play or awaiting result` : '') + (none ? ` · ${none} with no result` : '') + ` · ${toCome} still to come below`;
     $('tt-today-body').innerHTML = played.map((x) => {
       const k = key(x), on = T && T.has(k);
       const res = x.state === 'post' ? `${x.tot} <span class="chip ${x.won ? 'win' : 'loss'}">${x.won ? 'Won' : 'Lost'}</span>` : `<span class="chip">${x.state === 'in' ? 'Awaiting result' : 'No result'}</span>`;
@@ -2666,14 +2689,16 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
   // Standing review (feed.review, rebuilt by the engine on every daily pull from every graded match on file)
   const drawReview = () => {
     const host = $('tt-review'); if (!host) return;
-    const rv = feed && feed.review, k = barKey(), b = rv && rv.bars && rv.bars[k];
+    if (bar === ubar) rvSide = 'O';
+    const rv = feed && feed.review, k = keyOf(rvSide), b = rv && rv.bars && rv.bars[k];
     if (!b) { host.hidden = true; return; }
     host.hidden = false;
     const cell = (w, l) => { const n = w + l; if (!n) return '<td class="num">—</td>'; const h = w / n; return `<td class="num">${w}-${l}<br><small class="${n >= 20 ? (h >= 0.524 ? 'hit-good' : 'hit-bad') : ''}">${Math.round(100 * h)}%</small></td>`; };
     const row = (name, v, cur) => { v = v || [0, 0, 0, 0]; return `<tr${cur ? ' class="cur"' : ''}><td class="wrap">${name}</td>${cell(v[0], v[1])}${cell(v[2], v[3])}</tr>`; };
     const table = (rows) => `<div class="scroll"><table><thead><tr><th></th><th class="num">All graded</th><th class="num">Last 7 days</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
     const T = b.trig || {}, H = b.h2h || {}, M = b.meet || {}, F = b.form || {}, S = b.side || {};
-    host.innerHTML = `<h3>Review at ${k}</h3>`
+    if (!host.dataset.wired) { host.dataset.wired = '1'; host.addEventListener('click', (e) => { const bt = e.target.closest('button[data-rv]'); if (!bt) return; rvSide = bt.dataset.rv; drawReview(); }); }
+    host.innerHTML = `<h3>Review at ${k}</h3>` + (bar === ubar ? '' : `<span class="sb-sports" role="group" aria-label="Which bar" style="margin-left: 0"><button data-rv="O" aria-pressed="${rvSide === 'O'}">Over bar ${barKey()}</button><button data-rv="U" aria-pressed="${rvSide === 'U'}">Under bar ${uKey()}</button></span>`)
       + '<h4>What triggered the pick</h4>' + table([row('Head-to-head only', T.H, true), row('Head-to-head and form agree', T.B, true), row('Form only (not recommended, tracked to compare)', T.F)])
       + '<h4>Head-to-head: how lopsided the meetings are</h4>' + table(['60', '65', '70', '75', '80'].map((t) => row(`${t}% or more on one side${t === '70' ? ' (current rule)' : ''}`, H[t], t === '70')))
       + '<h4>Head-to-head: how many meetings (current rule)</h4>' + table(['10-19', '20-39', '40+'].map((t) => row(`${t} meetings`, M[t])))
@@ -2683,24 +2708,25 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
   };
   const record = () => {
     const tr = TRK() || { days: {}, recent: [], open: [] };
-    const k = barKey();
-    const sum = (from) => Object.entries(tr.days || {}).reduce((acc, [d, v]) => { if (d >= from && v[k]) { acc[0] += v[k][0]; acc[1] += v[k][1]; } return acc; }, [0, 0]);
+    const k = barLabel();
+    const sum = (from) => dayKeys(tr).reduce((acc, d) => { if (d >= from) { const v = dayWL(tr, d); acc[0] += v[0]; acc[1] += v[1]; } return acc; }, [0, 0]);
+    const first = dayKeys(tr).find((d) => { const v = dayWL(tr, d); return v[0] + v[1] > 0; });
     const day = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
     const all = sum(''), wk = sum(day(7)), mo = sum(day(30));
     const now = Date.now() / 1000;
-    const pending = (tr.open || []).filter((p) => p.recs && p.recs[k]);
+    const pending = (tr.open || []).filter((p) => sideAt(p.recs));
     const live = pending.filter((p) => p.ts <= now).length;
     const tile = (kk, v, s) => `<div class="tile"><div class="k">${kk}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
-    $('tt-tiles').innerHTML = tile(`Record at ${k}`, wl(all[0], all[1]), pct(all[0], all[1]) + (tr.since ? ' · since ' + tr.since.slice(5) : ''))
+    $('tt-tiles').innerHTML = tile(bar === ubar ? `Record at ${k}` : 'Record at your bars', wl(all[0], all[1]), pct(all[0], all[1]) + (first ? ' · since ' + first.slice(5) : tr.since ? ' · since ' + tr.since.slice(5) : ''))
       + tile('Last 7 days', wl(wk[0], wk[1]), pct(wk[0], wk[1]))
       + tile('Last 30 days', wl(mo[0], mo[1]), pct(mo[0], mo[1]))
       + tile('Open picks', String(pending.length), live ? live + ' started, awaiting result' : 'results are checked every 5 minutes while the dashboard is open');
     drawPerf(); drawReview(); drawToday();
-    const rec = (tr.recent || []).filter((r) => r.recs && r.recs[k]);
+    const rec = (tr.recent || []).filter((r) => sideAt(r.recs));
     $('tt-results').hidden = rec.length === 0;
     $('tt-results-body').innerHTML = rec.slice(0, 200).map((r) => {
-      const side = r.recs[k], won = (r.tot > bar) === (side === 'O');
-      return `<tr><td class="wrap">${esc(r.a)} vs ${esc(r.b)}<br><span style="color: var(--color-fg-muted)">${when(r.ts)} · ${esc(r.lg || '')}</span></td><td>${side === 'O' ? 'Over' : 'Under'} ${k}</td><td class="num">${r.tot}</td><td><span class="chip ${won ? 'win' : 'loss'}">${won ? 'Won' : 'Lost'}</span></td></tr>`;
+      const side = sideAt(r.recs), won = (r.tot > barOf(side)) === (side === 'O');
+      return `<tr><td class="wrap">${esc(r.a)} vs ${esc(r.b)}<br><span style="color: var(--color-fg-muted)">${when(r.ts)} · ${esc(r.lg || '')}</span></td><td>${side === 'O' ? 'Over' : 'Under'} ${keyOf(side)}</td><td class="num">${r.tot}</td><td><span class="chip ${won ? 'win' : 'loss'}">${won ? 'Won' : 'Lost'}</span></td></tr>`;
     }).join('');
   };
   const render = () => {
@@ -2709,7 +2735,7 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
     if (failed) { st.textContent = 'The table tennis feed could not be loaded.'; return; }
     if (!feed) { st.textContent = 'Loading…'; return; }
     if (feed.v !== 2) { st.textContent = 'The table tennis feed is being rebuilt. Check back in a few minutes.'; return; }
-    $('tt-sub').textContent = 'match totals vs ' + barKey();
+    $('tt-sub').textContent = 'match totals · ' + (bar === ubar ? 'bar ' + barKey() : barLabel());
     const lg = $('tt-leagues');
     if (!lg.dataset.built) {
       lg.innerHTML = ['ALL', ...(feed.leagues || [])].map((l) => `<button data-lg="${esc(l)}" aria-pressed="${l === league}">${l === 'ALL' ? 'All' : esc(l.replace(' Series', '').replace('Czech ', ''))}</button>`).join('');
@@ -2725,7 +2751,7 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
       + (age > 30 ? ' <span class="bad">(more than a day old)</span>' : '')
       + (chk && !isNaN(chk) && chk > gen ? ` · results checked ${chk.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : '')
       + (liveAt ? ` · live results checked ${new Date(liveAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : '')
-      + ` · ${up.length} upcoming match${up.length === 1 ? '' : 'es'} · ${recs} recommended at ${barKey()} · showing ${Math.min(shown, r.length)} of ${r.length}`;
+      + ` · ${up.length} upcoming match${up.length === 1 ? '' : 'es'} · ${recs} recommended (${barLabel()}) · showing ${Math.min(shown, r.length)} of ${r.length}`;
     $('tt-empty').hidden = r.length > 0; $('tt-empty').textContent = window.bmTrack && window.bmTrack.view() === 'mine' ? 'None of your picks are among the upcoming matches at this bar. Switch to All picks and tap + on a recommended match.' : 'No upcoming matches for this filter. The list refills after the next daily update.';
     $('tt-grid').innerHTML = r.slice(0, shown).map(card).join('');
     $('tt-more').hidden = r.length <= shown;
@@ -2734,6 +2760,7 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
   const load = () => fetch('tt_dash.json?t=' + Date.now(), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => { feed = d; failed = false; render(); gradeLive(); if (window.bmDraw && window.bmCurrent && window.bmCurrent() === 'overview') window.bmDraw(); if (window.bmScoreboard) window.bmScoreboard.render(); }).catch(() => { failed = !feed; render(); });
   const reset = () => { shown = PAGE; render(); };
   sel.addEventListener('change', () => { bar = Number(sel.value); try { localStorage.setItem('tt-bar', sel.value); } catch (e) { /* no storage */ } reset(); if (window.bmScoreboard) window.bmScoreboard.render(); });
+  usel.addEventListener('change', () => { ubar = Number(usel.value); try { localStorage.setItem('tt-ubar', usel.value); } catch (e) { /* no storage */ } reset(); if (window.bmScoreboard) window.bmScoreboard.render(); });
   $('tt-leagues').addEventListener('click', (e) => { const b = e.target.closest('button[data-lg]'); if (!b) return; league = b.dataset.lg; $('tt-leagues').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); reset(); });
   // ---- copy the recommended picks (upcoming matches, chosen bar and league) as plain text for a message or note ----
   // The limit is the furthest number the rule still recommends on that side: an over is good up to it, an under down to it.
@@ -2746,7 +2773,7 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
       label: over ? 'Bet the over up to' : 'Bet the under down to',
       ignore: edge ? (over ? 'still an over at 80.5, the top of the range checked' : 'still an under at 62.5, the bottom of the range checked') : `Ignore at ${stop.toFixed(1)} or ${over ? 'higher' : 'lower'}` };
   };
-  const limitOf = (m, side) => { const rec = m.rec || {}; let lim = bar; for (let b = bar + (side === 'O' ? 1 : -1); b >= 62.5 && b <= 80.5; b += (side === 'O' ? 1 : -1)) { if (rec[b.toFixed(1)] === side) lim = b; else break; } return lim; };
+  const limitOf = (m, side) => { const rec = m.rec || {}; let lim = barOf(side); for (let b = lim + (side === 'O' ? 1 : -1); b >= 62.5 && b <= 80.5; b += (side === 'O' ? 1 : -1)) { if (rec[b.toFixed(1)] === side) lim = b; else break; } return lim; };
   const picksText = () => {
     if (!feed || feed.v !== 2) return { n: 0, text: '' };
     const list = upcoming().filter((m) => m.ts > Date.now() / 1000 && recOf(m) && (league === 'ALL' || m.lg === league)).sort((x, y) => x.ts - y.ts);
@@ -2756,9 +2783,9 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
       const side = recOf(m), lim = limitOf(m, side), over = side === 'O';
       const edge = over ? lim >= 80.5 : lim <= 62.5;
       const tail = `${over ? 'up to' : 'down to'} ${lim.toFixed(1)}${edge ? (over ? ' or higher' : ' or lower') : ''}`;
-      return `${m.a.name} vs ${m.b.name}\n${when(m.ts)}\n${over ? 'Over' : 'Under'} ${barKey()}, bet ${tail}`;
+      return `${m.a.name} vs ${m.b.name}\n${when(m.ts)}\n${over ? 'Over' : 'Under'} ${keyOf(side)}, bet ${tail}`;
     });
-    const head = `Table tennis picks at ${barKey()}` + (league === 'ALL' ? '' : ` (${league})`) + ` · ${list.length} recommended`;
+    const head = `Table tennis picks (${barLabel()})` + (league === 'ALL' ? '' : ` (${league})`) + ` · ${list.length} recommended`;
     return { n: list.length, text: [head, ...blocks].join('\n\n') };
   };
   const copyText = async (text) => {
@@ -2782,19 +2809,19 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
   const ovPicks = () => {
     if (!feed || feed.v !== 2) return [];
     return upcoming().filter((m) => recOf(m)).sort((x, y) => x.ts - y.ts).map((m) => {
-      const side = recOf(m), a = stat(m.a.t), b = stat(m.b.t), h = stat(m.h), li = limitInfo(m);
+      const side = recOf(m), cb = barOf(side), a = stat(m.a.t, cb), b = stat(m.b.t, cb), h = stat(m.h, cb), li = limitInfo(m);
       const p = (w) => (side === 'O' ? w.op : 100 - w.op) + '%';
-      return { key: 'TT|' + m.id, ts: m.ts, lg: m.lg, game: m.a.name + ' vs ' + m.b.name, pick: (side === 'O' ? 'Over ' : 'Under ') + barKey(), bar: barKey(), limit: (li.over ? 'up to ' : 'down to ') + li.text,
+      return { key: 'TT|' + m.id, ts: m.ts, lg: m.lg, game: m.a.name + ' vs ' + m.b.name, pick: (side === 'O' ? 'Over ' : 'Under ') + keyOf(side), bar: keyOf(side), limit: (li.over ? 'up to ' : 'down to ') + li.text,
         rates: a && b ? p(a) + ' / ' + p(b) : '—', h2h: h ? p(h) + ' of ' + h.n : 'none' };
     });
   };
   const ovRecord = (keep) => {
-    const tr = (feed && TRK()) || {}; const k = barKey(); let w = 0, l = 0;
-    for (const [d, v] of Object.entries(tr.days || {})) if (v[k] && keep(d)) { w += v[k][0]; l += v[k][1]; }
-    return { w, l, open: (tr.open || []).filter((p) => p.recs && p.recs[k]).length };
+    const tr = (feed && TRK()) || {}; let w = 0, l = 0;
+    for (const d of dayKeys(tr)) if (keep(d)) { const v = dayWL(tr, d); w += v[0]; l += v[1]; }
+    return { w, l, open: (tr.open || []).filter((p) => sideAt(p.recs)).length };
   };
   // wins and losses per day at the current bar, oldest first: [[date, w, l], ...]
-  const ovDays = (keep) => { const tr = (feed && TRK()) || {}; const k = barKey(); return Object.entries(tr.days || {}).filter(([d, v]) => v[k] && keep(d)).map(([d, v]) => [d, v[k][0], v[k][1]]).sort((a, b) => (a[0] < b[0] ? -1 : 1)); };
+  const ovDays = (keep) => { const tr = (feed && TRK()) || {}; return dayKeys(tr).filter((d) => keep(d)).map((d) => [d, ...dayWL(tr, d)]).filter((x) => x[1] + x[2] > 0); };
   // recommendations at the current bar for one local date, for the Scores tab: graded ones (kept 4 days) plus those still to be settled
   const sbPicks = (iso) => {
     if (!feed || feed.v !== 2) return [];
@@ -2802,19 +2829,19 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
     const loc = (ts) => { const d = new Date(ts * 1000); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
     for (const r of tr.recent || []) {
       seen.add(r.ts + '|' + r.a); seen.add(r.ts + '|' + r.b);
-      const side = r.recs && r.recs[k]; if (!side || loc(r.ts) !== iso) continue;
-      out.push({ ts: r.ts, lg: r.lg, a: r.a, b: r.b, side, bar: k, tot: r.tot, won: (r.tot > bar) === (side === 'O'), state: 'post' });
+      const side = sideAt(r.recs); if (!side || loc(r.ts) !== iso) continue;
+      out.push({ ts: r.ts, lg: r.lg, a: r.a, b: r.b, side, bar: keyOf(side), tot: r.tot, won: (r.tot > barOf(side)) === (side === 'O'), state: 'post' });
     }
     for (const m of feed.matches || []) {
-      const side = m.rec && m.rec[k]; if (!side || loc(m.ts) !== iso || seen.has(m.ts + '|' + m.a.name) || seen.has(m.ts + '|' + m.b.name)) continue;
-      out.push({ ts: m.ts, lg: m.lg, a: m.a.name, b: m.b.name, side, bar: k, tot: null, won: null, state: m.ts > now ? 'pre' : now - m.ts < 3 * 3600 ? 'in' : 'none' });
+      const side = sideAt(m.rec); if (!side || loc(m.ts) !== iso || seen.has(m.ts + '|' + m.a.name) || seen.has(m.ts + '|' + m.b.name)) continue;
+      out.push({ ts: m.ts, lg: m.lg, a: m.a.name, b: m.b.name, side, bar: keyOf(side), tot: null, won: null, state: m.ts > now ? 'pre' : now - m.ts < 3 * 3600 ? 'in' : 'none' });
     }
     return out;
   };
   setInterval(() => { if (document.hidden) return; if (!$('tt').hidden) load(); else gradeLive(); }, 5 * 60 * 1000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && liveAt && Date.now() - liveAt > 4 * 60000) gradeLive(); });
   if (window.bmTrack) window.bmTrack.onChange(() => { if (!$('tt').hidden) render(); });
-  window.bmTT = { picksText, scores: sbPicks, render, load, ready: () => !!feed && feed.v === 2, bar: barKey, picks: ovPicks, record: ovRecord, days: ovDays, updated: () => feed.generated_at };
+  window.bmTT = { picksText, scores: sbPicks, render, load, ready: () => !!feed && feed.v === 2, bar: barLabel, picks: ovPicks, record: ovRecord, days: ovDays, updated: () => feed.generated_at };
 })();
 </script>
 <script>
