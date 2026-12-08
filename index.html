@@ -60,9 +60,10 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); }
   };
   const load = async () => {
     const get = (f) => fetch(f + '?t=' + Date.now(), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    const [results, pga, dpw] = await Promise.all([Promise.all(FEEDS.map(get)), get('pga_dash.json'), get('dpw_dash.json')]);
+    const [results, pga, dpw, avail] = await Promise.all([Promise.all(FEEDS.map(get)), get('pga_dash.json'), get('dpw_dash.json'), get('cfb_avail.json')]);
     loaded = Object.fromEntries(FEEDS.map((f, i) => [f, !!results[i]]));
     loaded['pga_dash.json'] = !!pga; sets.pga = pga ? [pga] : []; sets.dpw = dpw ? [dpw] : [];   // golf_engine feed, kept apart from the three betting models
+    sets.avail = avail && Array.isArray(avail.games) ? avail.games : []; sets.avail_meta = avail ? [{ generated_at: avail.generated_at || '' }] : [];   // CFB players out (cfb_py availability.py)
     if (results.every((r) => !r)) { status = 'error'; message = 'None of the model feeds could be loaded.'; }
     else { merge(results); status = 'ok'; Object.keys(calcs).forEach((k) => { calcs[k].value = undefined; }); }
     fire();
@@ -485,6 +486,12 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); }
 .bm .gm-bar i { position: absolute; top: 0; bottom: 0; border-radius: 3px; }
 .bm .gm-bar b { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--color-fg-muted); }
 .bm .gm-note { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin-top: var(--cds-gap-sm); }
+.bm .gm-out-team { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-top: var(--cds-gap-md); font-weight: 600; }
+.bm .gm-out-team span { font-weight: 400; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.bm .gm-out td.who { white-space: normal; }
+.bm #game .gm-out td.num, .bm #game .gm-out th.num { white-space: nowrap; width: 1%; }
+.bm .gm-out td.who small { display: block; color: var(--color-fg-muted); font-weight: 400; }
+.bm .gm-out tr.idle td { color: var(--color-fg-muted); }
 .bm #game details { margin-top: var(--cds-gap-sm); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
 .bm #game details p { margin: 4px 0; }
 .bm #game table td, .bm #game table th { white-space: normal; }
@@ -2887,13 +2894,32 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
     const ex = explainFor(sport, game, period);
     const [away, home] = ex ? [ex.away, ex.home] : game.split(' @ ');
     const p0 = picks[0] || {};
+    // power-rating feed (cfb_avail.json): every game not yet played, with the players listed out. Bowl and playoff games
+    // are bet from this model, so their page shows its numbers in place of the older model's "explain" row.
+    const avAll = dash.data('avail').data || [];
+    const av = avAll.find((g) => g.game === game) || avAll.find((g) => g.away === away && g.home === home);
+    const pw = av && av.week === 'post' && num(av.margin) ? av : null;
     sec.replaceChildren();
     const back = el('button', 'sb-refresh gm-back', '\u2190 Back'); back.addEventListener('click', () => history.back()); sec.appendChild(back);
     sec.appendChild(el('h2', null, game));
-    sec.appendChild(el('div', 'gm-sub', [period ? 'Week ' + period : '', p0.date ? F.fD(p0.date) : '', p0.kickoff || '', ex && ex.neutral ? 'Neutral site' : '', p0.score ? 'Final: ' + p0.score : ''].filter(Boolean).join(' \u00b7 ')));
+    sec.appendChild(el('div', 'gm-sub', [period ? 'Week ' + period : '', p0.date ? F.fD(p0.date) : '', p0.kickoff || '', (pw ? pw.neutral : ex && ex.neutral) ? 'Neutral site' : '', p0.score ? 'Final: ' + p0.score : ''].filter(Boolean).join(' \u00b7 ')));
     const side = (m) => (Math.abs(m) < 0.05 ? 'Even' : `${m > 0 ? home : away} by ${Math.abs(m).toFixed(1)}`);
     // ----- headline numbers -----
-    if (ex) {
+    if (pw) {
+      const tiles = el('div', 'tiles'); const m = Number(pw.margin);
+      const tile = (k, v, s) => { const d = el('div', 'tile'); d.append(el('div', 'k', k), el('div', 'v', v), el('div', 's', s || '')); return d; };
+      tiles.appendChild(tile('Model margin', side(m), num(pw.away_pts) && num(pw.home_pts) ? `${away} ${Number(pw.away_pts).toFixed(1)} – ${home} ${Number(pw.home_pts).toFixed(1)}` : ''));
+      if (num(pw.spread)) {
+        const sp = Number(pw.spread), d = m + sp;
+        tiles.appendChild(tile('Line', sp === 0 ? 'Pick’em' : `${sp < 0 ? home : away} −${Math.abs(sp)}`, pw.spread_source === 'Hard Rock' ? 'Hard Rock, when the model ran' : 'market median (no Hard Rock line yet)'));
+        tiles.appendChild(tile('Model vs line', Math.abs(d) < 0.05 ? 'Agrees' : `${Math.abs(d).toFixed(1)} pts to ${d > 0 ? home : away}`, 'how far the model sits from the line'));
+      }
+      if (num(pw.total)) {
+        const dt = num(pw.total_line) ? Number(pw.total) - Number(pw.total_line) : null;
+        tiles.appendChild(tile('Model total', Number(pw.total).toFixed(1), dt === null ? 'no total posted yet' : `line ${pw.total_line}: ${Math.abs(dt) < 0.05 ? 'agrees' : Math.abs(dt).toFixed(1) + (dt > 0 ? ' over' : ' under')}`));
+      }
+      sec.appendChild(tiles);
+    } else if (ex) {
       const L = ex.layers || {}; const total = Object.values(L).reduce((a, v) => a + Number(v || 0), 0);
       const model = num(ex.ctx) ? Number(ex.ctx) : total;
       const tiles = el('div', 'tiles');
@@ -2923,8 +2949,59 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
       }
       card.appendChild(t); sec.appendChild(card);
     }
+    // ----- players out (cfb_avail.json: who is listed out, what he was worth in the rating, what the model takes off now) -----
+    if (av && (av.teams || []).length) {
+      const oc = el('div', 'card gm-out'); oc.id = 'game-out'; oc.appendChild(el('h3', null, 'Players out'));
+      const p1 = (v) => Number(v).toFixed(1);
+      const sideOf = (m) => (Math.abs(m) < 0.05 ? 'even' : `${m > 0 ? av.home : av.away} by ${Math.abs(m).toFixed(1)}`);
+      if (num(av.margin_raw) && num(av.margin)) {
+        const moved = Math.abs(Number(av.margin) - Number(av.margin_raw)) >= 0.05 || (num(av.total) && num(av.total_raw) && Math.abs(Number(av.total) - Number(av.total_raw)) >= 0.05);
+        oc.appendChild(el('div', 'gm-note', moved
+          ? `Power-rating projection: ${sideOf(Number(av.margin_raw))} at full strength, ${sideOf(Number(av.margin))} with these players out.` + (num(av.total) && num(av.total_raw) ? ` Total ${p1(av.total_raw)} → ${p1(av.total)}.` : '')
+          : `Power-rating projection: ${sideOf(Number(av.margin))}. The players listed do not move it.`));
+      }
+      for (const tm of av.teams) {
+        const head = el('div', 'gm-out-team'); head.append(document.createTextNode(tm.team), el('span', null, Number(tm.total) >= 0.05 ? `${p1(tm.total)} points off (offense ${p1(tm.off)}, defense ${p1(tm.deff)})` : 'no points off'));
+        oc.appendChild(head);
+        const wrap = el('div', 'scroll'); const t = el('table');
+        t.innerHTML = '<thead><tr><th>Player</th><th class="num">Worth</th><th class="num">Costing</th></tr></thead>';
+        const tb = el('tbody'); t.appendChild(tb);
+        for (const p of tm.players || []) {
+          const tr = el('tr', Number(p.cost) < 0.005 ? 'idle' : '');
+          const who = el('td', 'who'); who.appendChild(document.createTextNode(p.player + (p.pos || p.group ? ' · ' + (p.pos || p.group) : '') + ' '));
+          const stat = String(p.status || ''); who.appendChild(el('span', 'chip' + (stat.toUpperCase() === 'OUT' ? ' bad' : ''), stat.charAt(0).toUpperCase() + stat.slice(1).toLowerCase()));
+          const bits = [p.reason, p.note].filter(Boolean).join(' · '); if (bits) who.appendChild(el('small', null, bits));
+          const sd = p.side === 'off' ? ' off.' : p.side === 'def' ? ' def.' : '';
+          tr.append(who, el('td', 'num', Number(p.worth) >= 0.005 ? p1(p.worth) + sd : '—'), el('td', 'num', Number(p.cost) >= 0.05 ? '−' + Number(p.cost).toFixed(1) : (Number(p.cost) >= 0.005 ? 'under 0.1' : '0.0')));
+          tb.appendChild(tr);
+        }
+        wrap.appendChild(t); oc.appendChild(wrap);
+      }
+      const meta = (dash.data('avail_meta').data || [])[0];
+      oc.appendChild(el('div', 'gm-note', 'Worth is the points the player carries in his team’s offensive (off.) or defensive (def.) rating: his share of his position group’s recent production times that group’s value. Costing is what the model takes off the team now. It is smaller than Worth when he is only doubtful or questionable, or when the team has already played games without him, because the rating has already seen those.' + (meta && meta.generated_at ? ` Updated ${meta.generated_at}.` : '')));
+      sec.appendChild(oc);
+    } else if (avAll.length && p0.result === 'Pending' && avAll.some((g) => String(g.week) === String(period) || g.week === 'post')) {
+      const oc = el('div', 'card gm-out'); oc.id = 'game-out'; oc.appendChild(el('h3', null, 'Players out'));
+      oc.appendChild(el('div', 'gm-note', 'No players are listed out for either team.')); sec.appendChild(oc);
+    }
     // ----- where the margin comes from -----
     const card = el('div', 'card'); sec.appendChild(card);
+    if (pw) {
+      const m = Number(pw.margin), sg = m >= 0 ? 1 : -1, fv = m >= 0 ? home : away, dg = m >= 0 ? away : home;
+      const rk = (r, n) => (num(r) ? ` (${Number(r).toFixed(1)}${num(n) ? ', #' + n : ''})` : '');
+      const rows = [{ label: `Power rating: ${home}${rk(pw.home_rating, pw.home_rank)} vs ${away}${rk(pw.away_rating, pw.away_rank)}`, v: Number(pw.rating_gap || 0) }];
+      if (Math.abs(Number(pw.hfa || 0)) >= 0.05) rows.push({ label: 'Home field', v: Number(pw.hfa) });
+      if (Math.abs(Number(pw.out_home || 0)) >= 0.05) rows.push({ label: `${home} players out`, v: -Number(pw.out_home) });
+      if (Math.abs(Number(pw.out_away || 0)) >= 0.05) rows.push({ label: `${away} players out`, v: Number(pw.out_away) });
+      const mx = Math.max(3, ...rows.map((x) => Math.abs(x.v)));
+      card.id = 'game-power';
+      card.appendChild(el('h3', null, `Where the ${Math.abs(m).toFixed(1)} points come from`));
+      const leg = el('div', 'gm-leg'); leg.innerHTML = `<i style="background:var(--color-ok)"></i>toward ${esc(fv)} &nbsp; <i style="background:var(--color-warn)"></i>toward ${esc(dg)}`; card.appendChild(leg);
+      for (const x of rows) { const r = el('div', 'gm-row'); const v = sg * x.v; r.append(el('span', null, x.label), bar(v, mx, true), el('span', 'n', f1(v))); card.appendChild(r); }
+      const tr = el('div', 'gm-row tot'); const a = el('span', null, 'Model margin'), b = el('span', null, side(m)); b.style.textAlign = 'right'; b.style.gridColumn = '2 / 4'; tr.append(a, b); card.appendChild(tr);
+      card.appendChild(el('div', 'gm-note', `Bowl and playoff games are projected by the power-rating model: one opponent-adjusted rating per team, in points, from this season’s margins and efficiency.${pw.neutral ? ' Neutral site, so no home field.' : ''} The total comes from each team’s scoring and scoring-allowed ratings. Bars to the right help ${fv}, bars to the left help ${dg}.` + (pw.updated ? ` Updated ${pw.updated}.` : '')));
+      return;
+    }
     if (!ex) {
       card.appendChild(el('h3', null, 'Where the margin comes from'));
       card.appendChild(el('div', 'gm-note', 'The factor breakdown for this game is not in the feed. It is written by the CFB dashboard export from the December 1, 2026 version on, for games in the week the model is running.'));
