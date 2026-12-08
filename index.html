@@ -708,13 +708,7 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); }
       <p class="note sp-lean-rec"></p>
       <h4 class="sub sp-lean-prop-title">Prop leans</h4>
       <div class="scroll sp-lean-prop-wrap"><table class="sp-lean-table" data-kind="prop" data-source="leans" data-row-key="sport,n"><thead><tr><th data-field="kickoff">Game time</th><th data-field="game">Game</th><th data-field="pick">Lean</th><th data-field="market">Bet type</th><th data-field="line">Line</th><th class="num" data-field="price">Price</th><th class="num" data-field="model_prob">Model %</th><th class="num" data-field="market_prob">Market %</th><th class="num" data-field="gap">Gap</th><th data-field="would_be">Would be a bet if…</th><th data-field="proj">Projection</th></tr></thead><tbody></tbody></table></div>
-    </div>
-
-    <div class="card sp-lean-game-card" style="margin-top: var(--cds-gap-md)" hidden>
-      <h3>Game leans <small>upcoming games — tracking only, not bets</small></h3>
-      <p class="note">The side the model leans to in each upcoming game, against the spread and on the moneyline. These didn't qualify as bets and never count toward the record.</p>
-      <div class="mkt-seg lean-seg" role="group" aria-label="Show ATS, moneyline or both"><button data-l="ats" aria-pressed="false">ATS</button><button data-l="ml" aria-pressed="false">ML</button><button data-l="both" aria-pressed="true">Both</button></div>
-      <p class="note sp-lean-game-empty" hidden></p>
+      <h4 class="sub sp-lean-game-title">Game leans <small>ATS and moneyline</small></h4>
       <div class="scroll sp-lean-game-wrap"><table class="sp-lean-table" data-kind="game" data-source="leans" data-row-key="sport,n"><thead><tr><th data-field="kickoff">Game time</th><th data-field="game">Game</th><th data-field="pick">Lean</th><th data-field="market">Bet type</th><th data-field="line">Line</th><th class="num" data-field="price">Price</th><th class="num" data-field="model_prob">Model %</th><th class="num" data-field="market_prob">Market %</th><th class="num" data-field="gap">Gap</th><th data-field="would_be">Would be a bet if…</th><th data-field="proj">Projection</th></tr></thead><tbody></tbody></table></div>
     </div>
 
@@ -1466,10 +1460,6 @@ const MKT_KEY = 'bm.cfbMkt.v1';
 let mktSel = { card: 'all', tiles: 'all', games: 'all' };
 try { mktSel = { ...mktSel, ...JSON.parse(localStorage.getItem(MKT_KEY) || '{}') }; } catch (e) { /* storage unavailable */ }
 const mktOf = (r) => { const m = String(r.market || '').toLowerCase(); return /spread|ats/.test(m) ? 'ATS' : /money|^ml/.test(m) ? 'ML' : /total|over|under/.test(m) ? 'TOT' : 'other'; };
-const LEAN_KEY = 'bm.nflLean.v1';
-let leanSel = 'both';
-try { const v = localStorage.getItem(LEAN_KEY); if (['ats', 'ml', 'both'].includes(v)) leanSel = v; } catch (e) { /* storage unavailable */ }
-const leanMkt = (r) => /spread|ats/i.test(r.market || '') ? 'ats' : /money|^ml$/i.test(r.market || '') ? 'ml' : '';
 const mktKeep = (sport, sect) => (r) => sport !== 'CFB' || mktSel[sect] === 'all' || mktOf(r) === mktSel[sect];
 const mktName = { ATS: 'ATS', ML: 'moneyline', TOT: 'totals' };
 const sumRows = (rows) => { rows = rows.filter((r) => r.bet !== ''); const g = rows.filter((r) => r.result === 'W' || r.result === 'L' || r.result === 'P'); const w = g.filter((r) => r.result === 'W').length, l = g.filter((r) => r.result === 'L').length, p = g.filter((r) => r.result === 'P').length; const risked = g.filter((r) => r.result !== 'P').reduce((a, r) => a + Number(r.units || 0), 0); const profit = g.reduce((a, r) => a + Number(r.profit || 0), 0); const clv = g.filter((r) => r.clv !== null && r.clv !== undefined && r.clv !== '').map((r) => Number(r.clv)); const pend = rows.filter((r) => r.result === 'Pending'); return { graded: g.length, w, l, p, record: `${w}-${l}-${p}`, win_pct: w + l ? Math.round(1000 * w / (w + l)) / 1000 : null, risked: Math.round(risked * 10) / 10, profit: Math.round(profit * 10) / 10, roi: risked ? Math.round(1000 * profit / risked) / 1000 : null, avg_clv: clv.length ? Math.round(1000 * clv.reduce((a, b) => a + b, 0) / clv.length) / 1000 : null, clv_n: clv.length, pending: pend.length, pending_units: Math.round(10 * pend.reduce((a, r) => a + Number(r.units || 0), 0)) / 10 }; };
@@ -1499,7 +1489,7 @@ const drawSport = (sport) => {
   q('.sp-nbets').textContent = me ? fN(me.n_bets) : '—'; q('.sp-units').textContent = me ? fN(me.units) : '—'; q('.sp-ntop').textContent = me ? fN(me.n_top) : '—';
   for (const c of ['.sp-title', '.sp-generated', '.sp-nbets', '.sp-units', '.sp-ntop']) { q(c).setAttribute('data-source', 'card_info'); q(c).setAttribute('data-where', 'sport=' + sport); }
   q('.sp-title').setAttribute('data-field', 'title'); q('.sp-generated').setAttribute('data-field', 'generated'); q('.sp-nbets').setAttribute('data-field', 'n_bets'); q('.sp-units').setAttribute('data-field', 'units'); q('.sp-ntop').setAttribute('data-field', 'n_top');
-  sec.querySelectorAll('.mkt-seg:not(.lean-seg)').forEach((g) => { g.hidden = sport !== 'CFB'; g.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === mktSel[g.dataset.sect]))); });
+  sec.querySelectorAll('.mkt-seg').forEach((g) => { g.hidden = sport !== 'CFB'; g.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === mktSel[g.dataset.sect]))); });
   const emp = q('.sp-empty'); emp.hidden = !(me && me.n_bets === 0); emp.textContent = me && me.n_bets === 0 ? (me.empty || 'No bets on this card.') : '';
   // card rows
   const spTimes = picks.status === 'ok' ? gameTimes(picks.data) : {};
@@ -1524,8 +1514,8 @@ const drawSport = (sport) => {
   // model leans (NFL): tracking-only picks listed under the card
   let leansAll = [];
   try { const L = dash.data('leans'); if (L && L.status === 'ok' && Array.isArray(L.data)) leansAll = L.data.filter((r) => r.sport === sport); } catch (e) { /* this copy of the dashboard has no leans feed */ }
-  const leanCard = q('.sp-lean-card'), gameCard = q('.sp-lean-game-card');
-  leanCard.hidden = !leansAll.length; gameCard.hidden = true;
+  const leanCard = q('.sp-lean-card');
+  leanCard.hidden = !leansAll.length;
   if (leansAll.length) {
     q('.sp-lean-rec').textContent = me && me.leans_record ? 'Leans record: ' + me.leans_record : '';
     const leanTimes = picks.status === 'ok' ? gameTimes(picks.data) : {};
@@ -1536,27 +1526,14 @@ const drawSport = (sport) => {
       { f: 'gap', fmt: (v) => (v === null || v === undefined || v === '' || isNaN(v)) ? '—' : (Number(v) >= 0.0005 ? '+' : '') + d3.format('.1f')(100 * v) + ' pts', cls: 'num' },
       { f: 'would_be', cls: 'wrap' }, { f: 'proj', cls: 'wrap' },
     ];
-    // prop leans stay in the Model leans card
-    const rowsP = T.filter(leansAll.filter((r) => r.kind === 'prop'), T.leanKey);
-    const ltP = q('.sp-lean-table[data-kind="prop"]');
-    fillTable(ltP, rowsP, lcols, (r) => `${r.sport},${r.n}`);
-    trackCol(ltP, rowsP, T.leanKey);
-    q('.sp-lean-prop-wrap').hidden = q('.sp-lean-prop-title').hidden = !rowsP.length;
-    leanCard.hidden = !rowsP.length;
-  // game leans: their own card, filtered to ATS, moneyline or both
-  const gameAll = leansAll.filter((r) => r.kind === 'game' && leanMkt(r));
-  const gameMine = T.filter(gameAll, T.leanKey);
-  gameCard.hidden = !gameMine.length;
-  if (gameMine.length) {
-    gameCard.querySelectorAll('.lean-seg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.l === leanSel)));
-    const rowsG = gameMine.filter((r) => leanSel === 'both' || leanMkt(r) === leanSel);
-    const ltG = q('.sp-lean-table[data-kind="game"]');
-    fillTable(ltG, rowsG, lcols, (r) => `${r.sport},${r.n}`);
-    trackCol(ltG, rowsG, T.leanKey);
-    q('.sp-lean-game-wrap').hidden = !rowsG.length;
-    const empty = q('.sp-lean-game-empty'); empty.hidden = !!rowsG.length;
-    empty.textContent = rowsG.length ? '' : 'No ' + (leanSel === 'ats' ? 'ATS' : 'moneyline') + ' leans to show.';
-  }
+    for (const kind of ['prop', 'game']) {
+      const rowsK = T.filter(leansAll.filter((r) => r.kind === kind), T.leanKey);
+      const lt = q(`.sp-lean-table[data-kind="${kind}"]`);
+      fillTable(lt, rowsK, lcols, (r) => `${r.sport},${r.n}`);
+      trackCol(lt, rowsK, T.leanKey);
+      q(`.sp-lean-${kind}-wrap`).hidden = q(`.sp-lean-${kind}-title`).hidden = !rowsK.length;
+    }
+    if (T.view() === 'mine' && !leansAll.some((r) => T.has(T.leanKey(r)))) leanCard.hidden = true;
   }
   // tiles
   const tiles = q('.sp-tiles');
@@ -1685,8 +1662,6 @@ const drawSport = (sport) => {
 for (const id of ['cfb', 'nfl', 'nhl']) {
   const sec = document.getElementById(id);
   sec.addEventListener('click', (ev) => {
-    const lb = ev.target.closest('.lean-seg button');
-    if (lb) { leanSel = lb.dataset.l; try { localStorage.setItem(LEAN_KEY, leanSel); } catch (e) { /* storage unavailable */ } drawSport(id.toUpperCase()); return; }
     const mb = ev.target.closest('.mkt-seg button');
     if (mb) { mktSel[mb.closest('.mkt-seg').dataset.sect] = mb.dataset.m; try { localStorage.setItem(MKT_KEY, JSON.stringify(mktSel)); } catch (e) { /* storage unavailable */ } drawSport(id.toUpperCase()); return; }
     const th = ev.target.closest('.sp-picks-table th'); if (!th || !ev.target.closest('button')) return;
@@ -3052,7 +3027,7 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
       oc.appendChild(el('div', 'gm-note', 'No players are listed out for either team.')); sec.appendChild(oc);
     }
     // ----- where the margin comes from -----
-    const card = el('div', 'card'); sec.appendChild(card);
+    let card = el('div', 'card'); sec.appendChild(card);
     if (pw) {
       const m = Number(pw.margin), sg = m >= 0 ? 1 : -1, fv = m >= 0 ? home : away, dg = m >= 0 ? away : home;
       const rk = (r, n) => (num(r) ? ` (${Number(r).toFixed(1)}${num(n) ? ', #' + n : ''})` : '');
@@ -3062,12 +3037,13 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
       if (Math.abs(Number(pw.out_away || 0)) >= 0.05) rows.push({ label: `${away} players out`, v: Number(pw.out_away) });
       const mx = Math.max(3, ...rows.map((x) => Math.abs(x.v)));
       card.id = 'game-power';
-      card.appendChild(el('h3', null, `Where the ${Math.abs(m).toFixed(1)} points come from`));
+      card.appendChild(el('h3', null, `Power-rating model: where the ${Math.abs(m).toFixed(1)} points come from`));
       const leg = el('div', 'gm-leg'); leg.innerHTML = `<i style="background:var(--color-ok)"></i>toward ${esc(fv)} &nbsp; <i style="background:var(--color-warn)"></i>toward ${esc(dg)}`; card.appendChild(leg);
       for (const x of rows) { const r = el('div', 'gm-row'); const v = sg * x.v; r.append(el('span', null, x.label), bar(v, mx, true), el('span', 'n', f1(v))); card.appendChild(r); }
       const tr = el('div', 'gm-row tot'); const a = el('span', null, 'Model margin'), b = el('span', null, side(m)); b.style.textAlign = 'right'; b.style.gridColumn = '2 / 4'; tr.append(a, b); card.appendChild(tr);
       card.appendChild(el('div', 'gm-note', `Bowl and playoff games are projected by the power-rating model: one opponent-adjusted rating per team, in points, from this season’s margins and efficiency.${pw.neutral ? ' Neutral site, so no home field.' : ''} The total comes from each team’s scoring and scoring-allowed ratings. Bars to the right help ${fv}, bars to the left help ${dg}.` + (pw.updated ? ` Updated ${pw.updated}.` : '')));
-      return;
+      if (!ex) return;      // no 42-factor breakdown in the feed for this game
+      card = el('div', 'card'); card.id = 'game-42'; sec.appendChild(card);
     }
     if (!ex) {
       card.appendChild(el('h3', null, 'Where the margin comes from'));
@@ -3088,11 +3064,12 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
     const live = items.filter((x) => Math.abs(x.v) >= 0.05 || (x.kids && x.kids.some((c) => Math.abs(c.v) >= 0.05))).sort((a, b) => sgn * (b.v - a.v));
     const quiet = items.filter((x) => !live.includes(x)).map((x) => x.label);
     const max = Math.max(3, ...live.map((x) => Math.abs(x.v)), ...live.flatMap((x) => (x.kids || []).map((c) => Math.abs(c.v))));
-    card.appendChild(el('h3', null, `Where the ${Math.abs(total).toFixed(1)} points come from`));
+    card.appendChild(el('h3', null, pw ? `42-factor model: where its ${Math.abs(total).toFixed(1)} points come from` : `Where the ${Math.abs(total).toFixed(1)} points come from`));
+    if (pw) card.appendChild(el('div', 'gm-note', 'Shown for comparison. This is the older 42-factor model’s reading of the same game, factor by factor. Bowl and playoff bets come from the power-rating model above, not from this one.'));
     const leg = el('div', 'gm-leg'); leg.innerHTML = `<i style="background:var(--color-ok)"></i>toward ${esc(fav)} &nbsp; <i style="background:var(--color-warn)"></i>toward ${esc(dog)}`; card.appendChild(leg);
     const top = live.filter((x) => sgn * x.v > 0).slice(0, 3), agst = live.filter((x) => sgn * x.v < 0).sort((a, b) => sgn * (a.v - b.v)).slice(0, 2);
     const lst = (a) => a.map((x) => `${x.label} (${f1(sgn * x.v)})`).join(', ');
-    card.appendChild(el('div', 'gm-note', (top.length ? `Biggest reasons the model leans ${fav}: ${lst(top)}.` : '') + (agst.length ? ` Working against it: ${lst(agst)}.` : '')));
+    card.appendChild(el('div', 'gm-note', (top.length ? `Biggest reasons ${pw ? 'the 42-factor model' : 'the model'} leans ${fav}: ${lst(top)}.` : '') + (agst.length ? ` Working against it: ${lst(agst)}.` : '')));
     const open = state.open || (state.open = {});
     const line = (x, cls) => { const r = el('div', 'gm-row' + (cls ? ' ' + cls : '')); const v = sgn * x.v; r.append(el('span', null, x.label + (x.kids ? (open[x.id] ? ' \u25b4' : ' \u25be') : '')), bar(v, max, true), el('span', 'n', f1(v))); return r; };
     for (const x of live) {
@@ -3101,8 +3078,8 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
     }
     const tot = (label, m) => { const r = el('div', 'gm-row tot'); r.append(el('span', null, label), el('span', null, ''), el('span', 'n', '')); r.children[1].textContent = side(m); r.children[1].style.textAlign = 'right'; r.children[1].style.gridColumn = '2 / 4'; r.children[2].remove(); return r; };
     card.appendChild(tot('Football margin', total));
-    if (num(ex.ctx) && Math.abs(Number(ex.ctx) - total) >= 0.05) { card.appendChild(line({ label: 'Weather and late changes', v: Number(ex.ctx) - total })); card.appendChild(tot('Model margin', Number(ex.ctx))); }
-    if (num(ex.blend)) { const base = num(ex.ctx) ? Number(ex.ctx) : total; card.appendChild(line({ label: 'Pulled toward the market line', v: Number(ex.blend) - base })); card.appendChild(tot('Fair number the picks use', Number(ex.blend))); }
+    if (num(ex.ctx) && Math.abs(Number(ex.ctx) - total) >= 0.05) { card.appendChild(line({ label: 'Weather and late changes', v: Number(ex.ctx) - total })); card.appendChild(tot(pw ? '42-factor model margin' : 'Model margin', Number(ex.ctx))); }
+    if (num(ex.blend)) { const base = num(ex.ctx) ? Number(ex.ctx) : total; card.appendChild(line({ label: 'Pulled toward the market line', v: Number(ex.blend) - base })); card.appendChild(tot(pw ? 'Its fair number after the pull' : 'Fair number the picks use', Number(ex.blend))); }
     if (quiet.length) card.appendChild(el('div', 'gm-note', 'No effect in this game: ' + quiet.join(', ') + '.'));
     card.appendChild(el('div', 'gm-note', `Points are for the projected margin. Bars to the right help ${fav}, bars to the left help ${dog}. Tap a row with an arrow to see what is inside it.` + (ex.updated ? ` Logged ${ex.updated}.` : '')));
     const det = el('details'); det.appendChild(el('summary', null, 'What each factor means')); for (const [k, v] of WHY) { const pp = el('p'); const b = el('b', null, k + ': '); pp.append(b, document.createTextNode(v)); det.appendChild(pp); } card.appendChild(det);
