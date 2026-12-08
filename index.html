@@ -57,6 +57,7 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); }
       ci.feed_generated = d.generated_at; info.push(ci);
     }
     sets.picks = picks; sets.cards = cards; sets.card_info = info; sets.parlays = parlays; applyGrades(); sets.leans = leans; sets.explain = explain;
+    const nhl = feeds.find((d) => d && d.sport === 'NHL'); sets.game_log = (nhl && nhl.game_log) || [];   // NHL model record (NHL_19 V1.5)
   };
   // Python bet ledger (cfb_py bets.py -> cfb_bets.json): its rows replace the CFB workbook's rows of the same period, and its
   // open bets are the College Football card. The workbook's earlier weeks are untouched.
@@ -3598,6 +3599,101 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
         el('td', 'num', num(g.total) ? Number(g.total).toFixed(1) + (num(g.total_line) ? ` (line ${g.total_line})` : '') : '—'),
         el('td', 'num', n ? String(n) : 'No bet'));
       tb.appendChild(tr);
+    }
+  };
+  dash.onData(draw);
+  const tab = document.querySelector('.bm .tabs button[data-tab="nhl"]'); if (tab) tab.addEventListener('click', () => setTimeout(draw, 0));
+  setTimeout(draw, 0);
+})();
+</script>
+<script>
+// ---------- NHL tab: the model's record on every game line it priced (moneyline, puck line, total), bet or not.
+// Rows come from the workbook's Game_Pred_Log through the feed's "game_log" (NHL_19 V1.5). "Value side" is the side
+// the model had above Hard Rock's no-vig number; "likelier side" is the side it gave more than 50%. ----------
+(() => {
+  const sec = document.getElementById('nhl'); if (!sec || !window.dash) return;
+  const F = window.bmF || {};
+  const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+  const num = (v) => v !== null && v !== undefined && v !== '' && !isNaN(v);
+  const state = { m: 'ML', who: 'all', all: false };
+  const MK = [['ML', 'Moneyline'], ['PL', 'Puck line'], ['TOTAL', 'Total']];
+  const sgn = (x) => (x > 0 ? '+' : '') + x;
+  const label = (r, side) => {
+    if (!side) return '—';
+    if (r.m === 'TOTAL') return (side === 'OVER' ? 'Over ' : 'Under ') + (num(r.ln) ? r.ln : '');
+    const team = side === 'HOME' ? r.h : r.a;
+    if (r.m === 'PL' && num(r.ln)) return team + ' ' + sgn(side === 'HOME' ? Number(r.ln) : -Number(r.ln));
+    return team;
+  };
+  const isA = (r, side) => side === (r.m === 'TOTAL' ? 'OVER' : 'HOME');
+  const prob = (r, side, p) => (num(p) && side ? (isA(r, side) ? Number(p) : 1 - Number(p)) : null);
+  const tally = (rows, hitKey, sideKey) => {
+    let w = 0, l = 0, exp = 0, ne = 0;
+    for (const r of rows) {
+      if (r[hitKey] !== 1 && r[hitKey] !== 0) continue;
+      if (r[hitKey] === 1) w++; else l++;
+      const mp = prob(r, r[sideKey], r.mp); if (mp !== null) { exp += mp; ne++; }
+    }
+    return { w, l, n: w + l, pct: w + l ? w / (w + l) : null, exp: ne ? exp / ne : null };
+  };
+  const p1 = (x) => (x === null ? '—' : (100 * x).toFixed(1) + '%');
+  const seg = (opts, cur, set) => {
+    const s = el('div', 'seg'); s.style.marginRight = 'var(--cds-gap-sm)'; s.style.marginBottom = 'var(--cds-gap-sm)';
+    for (const [k, t] of opts) { const b = el('button', null, t); b.type = 'button'; b.setAttribute('aria-pressed', String(k === cur)); b.addEventListener('click', () => { set(k); draw(); }); s.appendChild(b); }
+    return s;
+  };
+  const draw = () => {
+    if (!sec.dataset.built) return;
+    const G = ((dash.data('game_log') || {}).data || []);
+    let card = sec.querySelector('.nhl-record');
+    if (!G.length) { if (card) card.remove(); return; }
+    if (!card) {
+      card = el('div', 'card nhl-record'); card.style.marginTop = 'var(--cds-gap-md)';
+      const after = sec.querySelector('.nhl-allgames') || (sec.querySelector('.sp-card-table') && sec.querySelector('.sp-card-table').closest('.card'));
+      if (after) after.after(card); else sec.appendChild(card);
+    }
+    card.replaceChildren();
+    let rows = G.filter((r) => r.m === state.m && r.src !== 'w');   // back-test rows are not picks the model made at the time
+    if (state.who === 'bet') rows = rows.filter((r) => r.bet); else if (state.who === 'nobet') rows = rows.filter((r) => !r.bet);
+    rows.sort((x, y) => String(y.d).localeCompare(String(x.d)) || String(y.gid).localeCompare(String(x.gid)));
+    const val = tally(rows, 'eh', 'ep'), lik = tally(rows, 'ph', 'pk');
+    const cut = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
+    const v30 = tally(rows.filter((r) => String(r.d) >= cut), 'eh', 'ep');
+    const h3 = el('h3', null, 'Model record '); h3.appendChild(el('small', null, 'every game line it priced · ' + val.n + ' graded')); card.appendChild(h3);
+    card.appendChild(el('p', 'note', 'Every moneyline, puck line and total the model priced, whether or not it reached the bet card, logged before each game. Value side = the side the model rated above Hard Rock’s no-vig price (the side it would bet). Likelier side = the side it gave more than 50%. “Market expected” is how often the value side should win if Hard Rock’s price were exactly right.'));
+    const ctl = el('div'); ctl.style.margin = 'var(--cds-gap-sm) 0';
+    ctl.appendChild(seg(MK, state.m, (k) => { state.m = k; state.all = false; }));
+    ctl.appendChild(seg([['all', 'All picks'], ['bet', 'Recommended'], ['nobet', 'Not recommended']], state.who, (k) => { state.who = k; state.all = false; }));
+    card.appendChild(ctl);
+    const tiles = el('div', 'tiles');
+    const tile = (k, v, s) => { const t = el('div', 'tile'); t.append(el('div', 'k', k), el('div', 'v', v), el('div', 's', s)); return t; };
+    tiles.append(
+      tile('Value side win %', p1(val.pct), val.n ? `${val.w}–${val.l}` : 'no graded picks'),
+      tile('Market expected', p1(val.exp), val.n && val.exp !== null ? `model ${val.pct >= val.exp ? '+' : '−'}${Math.abs(100 * (val.pct - val.exp)).toFixed(1)} pts vs market` : ''),
+      tile('Likelier side win %', p1(lik.pct), lik.n ? `${lik.w}–${lik.l}` : ''),
+      tile('Value side, last 30 days', p1(v30.pct), v30.n ? `${v30.w}–${v30.l}` : 'none graded'));
+    card.appendChild(tiles);
+    if (!rows.length) { card.appendChild(el('p', 'note', 'No picks match this filter.')); return; }
+    const exG = new Set(((dash.data('explain') || {}).data || []).filter((e) => e.sport === 'NHL' && e.kind === 'game').map((e) => String(e.gid)));
+    const wrap = el('div', 'scroll'), t = el('table');
+    t.innerHTML = '<thead><tr><th>Date</th><th>Game</th><th>Value side</th><th class="num">Model</th><th class="num">Market</th><th>Likelier side</th><th>Final</th><th>Result</th><th></th></tr></thead>';
+    const tb = el('tbody'); t.appendChild(tb); wrap.appendChild(t); card.appendChild(wrap);
+    const show = state.all ? rows : rows.slice(0, 40);
+    for (const r of show) {
+      const tr = el('tr'), gtd = el('td'), name = `${r.a} @ ${r.h}`;
+      if (exG.has(String(r.gid))) { const a = el('a', 'gm-link', name); a.href = '#game'; a.dataset.sport = 'NHL'; a.dataset.game = name; a.dataset.period = r.d; a.dataset.gid = r.gid; gtd.appendChild(a); } else gtd.textContent = name;
+      const mdl = prob(r, r.ep, r.p), mkt = prob(r, r.ep, r.mp);
+      const res = el('td'); const graded = r.eh === 1 || r.eh === 0;
+      if (graded) res.appendChild(el('span', 'chip ' + (r.eh === 1 ? 'win' : 'loss'), r.eh === 1 ? 'Win' : 'Loss')); else res.textContent = num(r.fh) ? 'Push' : 'Pending';
+      const lk = el('td', null, label(r, r.pk)); if (r.ph === 1 || r.ph === 0) { lk.append(' '); lk.appendChild(el('span', 'chip ' + (r.ph === 1 ? 'good' : 'bad'), r.ph === 1 ? 'W' : 'L')); }
+      const fin = num(r.fh) && num(r.fa) ? `${r.a} ${r.fa}, ${r.h} ${r.fh}${r.end && r.end !== 'REG' ? ' (' + r.end + ')' : ''}` : '';
+      const tag = el('td'); if (r.bet) tag.appendChild(el('span', 'chip', 'Bet'));
+      tr.append(el('td', null, F.fD ? F.fD(r.d) : r.d), gtd, el('td', null, label(r, r.ep)), el('td', 'num', mdl === null ? '—' : p1(mdl)), el('td', 'num', mkt === null ? '—' : p1(mkt)), lk, el('td', null, fin), res, tag);
+      tb.appendChild(tr);
+    }
+    if (rows.length > show.length) {
+      const more = el('button', null, `Show all ${rows.length}`); more.type = 'button'; more.style.marginTop = 'var(--cds-gap-sm)';
+      more.addEventListener('click', () => { state.all = true; draw(); }); card.appendChild(more);
     }
   };
   dash.onData(draw);
