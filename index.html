@@ -58,14 +58,28 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); }
     }
     sets.picks = picks; sets.cards = cards; sets.card_info = info; sets.parlays = parlays; applyGrades(); sets.leans = leans; sets.explain = explain;
   };
+  // Python bet ledger (cfb_py bets.py -> cfb_bets.json): its rows replace the CFB workbook's rows of the same period, and its
+  // open bets are the College Football card. The workbook's earlier weeks are untouched.
+  const pyBets = (b) => {
+    if (!b || !Array.isArray(b.picks) || !b.picks.length) return;
+    const per = String(b.period);
+    sets.picks = (sets.picks || []).filter((r) => !(r.sport === 'CFB' && String(r.period) === per)).concat(b.picks);
+    if (Array.isArray(b.cards)) {
+      sets.cards = (sets.cards || []).filter((c) => c.sport !== 'CFB').concat(b.cards);
+      const ci = (sets.card_info || []).find((c) => c.sport === 'CFB');
+      if (ci && b.card_info) Object.assign(ci, b.card_info, { feed_generated: b.generated_at });
+      else if (b.card_info) sets.card_info.push({ ...b.card_info, feed_generated: b.generated_at });
+    }
+    applyGrades();
+  };
   const load = async () => {
     const get = (f) => fetch(f + '?t=' + Date.now(), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    const [results, pga, dpw, avail] = await Promise.all([Promise.all(FEEDS.map(get)), get('pga_dash.json'), get('dpw_dash.json'), get('cfb_avail.json')]);
+    const [results, pga, dpw, avail, cfbBets] = await Promise.all([Promise.all(FEEDS.map(get)), get('pga_dash.json'), get('dpw_dash.json'), get('cfb_avail.json'), get('cfb_bets.json')]);
     loaded = Object.fromEntries(FEEDS.map((f, i) => [f, !!results[i]]));
     loaded['pga_dash.json'] = !!pga; sets.pga = pga ? [pga] : []; sets.dpw = dpw ? [dpw] : [];   // golf_engine feed, kept apart from the three betting models
     sets.avail = avail && Array.isArray(avail.games) ? avail.games : []; sets.avail_meta = avail ? [{ generated_at: avail.generated_at || '' }] : [];   // CFB players out (cfb_py availability.py)
     if (results.every((r) => !r)) { status = 'error'; message = 'None of the model feeds could be loaded.'; }
-    else { merge(results); status = 'ok'; Object.keys(calcs).forEach((k) => { calcs[k].value = undefined; }); }
+    else { merge(results); pyBets(cfbBets); status = 'ok'; Object.keys(calcs).forEach((k) => { calcs[k].value = undefined; }); }
     fire();
   };
   const fire = () => listeners.forEach((fn) => { try { fn(); } catch (e) { console.error(e); } });
@@ -467,8 +481,32 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); }
   </details>
 </template>
 <section class="page" id="game" hidden></section>
+<section class="page" id="sheet" hidden></section>
 <style>
 .bm .gm-link { color: inherit; text-decoration: underline; text-decoration-color: var(--color-fg-muted); text-underline-offset: 2px; cursor: pointer; }
+.bm #sheet .sh-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: var(--cds-gap-md); }
+.bm #sheet h2 { margin: 0; }
+.bm #sheet .sh-sub { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: 2px 0 var(--cds-gap-md); }
+.bm #sheet h3 { margin: var(--cds-gap-lg, 20px) 0 var(--cds-gap-xs); font-size: var(--cds-font-size-heading); }
+.bm #sheet table { width: 100%; border-collapse: collapse; }
+.bm #sheet table td, .bm #sheet table th { white-space: normal; text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--color-border-line); vertical-align: top; }
+.bm #sheet td.num, .bm #sheet th.num { text-align: right; white-space: nowrap; }
+.bm #sheet .sh-day { margin-top: var(--cds-gap-md); font-weight: 600; border-bottom: 2px solid var(--color-border-line); padding-bottom: 2px; }
+.bm #sheet .sh-game { padding: 8px 0; border-bottom: 1px solid var(--color-border-line); break-inside: avoid; page-break-inside: avoid; }
+.bm #sheet .sh-game b.sh-name { display: block; }
+.bm #sheet .sh-line { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-top: 2px; }
+.bm #sheet .sh-pick { margin-top: 3px; }
+.bm #sheet .sh-pick.bet { font-weight: 600; }
+.bm #sheet .sh-note { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin-top: var(--cds-gap-md); }
+@media print {
+  body.sheet-open * { visibility: hidden !important; }
+  body.sheet-open #sheet, body.sheet-open #sheet * { visibility: visible !important; }
+  body.sheet-open #sheet { position: absolute; left: 0; top: 0; width: 100%; margin: 0; padding: 0 8px; background: #fff !important; color: #000 !important; font-size: 11pt; }
+  body.sheet-open #sheet * { color: #000 !important; background: transparent !important; border-color: #999 !important; }
+  body.sheet-open #sheet .sh-bar { display: none !important; }
+  body.sheet-open { background: #fff !important; }
+  @page { margin: 12mm; }
+}
 .bm #game .gm-back { margin-bottom: var(--cds-gap-md); }
 .bm #game h2 { margin: 0; }
 .bm #game .gm-sub { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: 2px 0 var(--cds-gap-md); }
@@ -643,7 +681,7 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); }
     <h2 class="picks-h2">Current card <small class="sp-label"></small></h2>
     <div class="mkt-seg" data-sect="card" role="group" aria-label="Filter by bet type" hidden><button data-m="all" aria-pressed="true">All picks</button><button data-m="ATS">ATS</button><button data-m="ML">ML</button><button data-m="TOT">Totals</button></div>
     <div class="card">
-      <div class="cardhead"><span><b class="sp-title"></b></span><span>Built <b class="sp-generated"></b></span><span><b class="sp-nbets"></b> bets</span><span><b class="sp-units"></b> units</span><span><b class="sp-ntop"></b> top picks</span></div>
+      <div class="cardhead"><span><b class="sp-title"></b></span><span>Built <b class="sp-generated"></b></span><span><b class="sp-nbets"></b> bets</span><span><b class="sp-units"></b> units</span><span><b class="sp-ntop"></b> top picks</span><span class="sp-sheet" hidden><button class="sb-refresh sp-sheet-btn" type="button">Betting sheet (PDF)</button></span></div>
       <div class="empty sp-empty" hidden></div>
       <div class="mkt-empty sp-card-mkt-empty" hidden></div>
       <div class="scroll">
@@ -1002,6 +1040,7 @@ const showTab = (name) => {
   if (!pages.includes(name)) name = 'overview';
   current = name;
   const gsec = document.getElementById('game'); if (gsec) gsec.hidden = true;
+  const ssec = document.getElementById('sheet'); if (ssec) { ssec.hidden = true; document.body.classList.remove('sheet-open'); }
   for (const p of pages) {
     const sec = document.getElementById(p);
     if (p !== 'overview' && p !== 'scores' && p !== 'pga' && p !== 'tt' && p !== 'calc' && !sec.dataset.built) { sec.appendChild(tpl.content.cloneNode(true)); sec.dataset.built = '1'; }
@@ -1443,6 +1482,7 @@ const drawSport = (sport) => {
   // card header
   const me = info.status === 'ok' ? info.data.find((r) => r.sport === sport) : null;
   q('.sp-label').textContent = me ? me.label : '';
+  { const sb = q('.sp-sheet'); if (sb) sb.hidden = sport !== 'CFB'; }
   q('.sp-title').textContent = me ? me.title : '—'; q('.sp-generated').textContent = me ? me.generated : '—';
   q('.sp-nbets').textContent = me ? fN(me.n_bets) : '—'; q('.sp-units').textContent = me ? fN(me.units) : '—'; q('.sp-ntop').textContent = me ? fN(me.n_top) : '—';
   for (const c of ['.sp-title', '.sp-generated', '.sp-nbets', '.sp-units', '.sp-ntop']) { q(c).setAttribute('data-source', 'card_info'); q(c).setAttribute('data-where', 'sport=' + sport); }
@@ -3358,6 +3398,97 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
   document.addEventListener('click', (ev) => { const a = ev.target.closest('.bm .gm-link'); if (!a) return; ev.preventDefault(); open(a.dataset.sport, a.dataset.game, a.dataset.period, a.dataset.gid); });
   dash.onData(() => { if (!sec.hidden) draw(); });
   window.bmGame = { open, close, draw };
+})();
+</script>
+
+<script>
+// ----- Betting sheet (College Football): every open game with the model's numbers, the bets and the players out, on one
+// page that prints cleanly. "Save as PDF" opens the browser's print dialog, where the PDF is saved or shared. -----
+(() => {
+  const sec = document.getElementById('sheet'); if (!sec) return;
+  let scrollY0 = 0;
+  const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined && txt !== null) e.textContent = txt; return e; };
+  const isNum = (v) => v !== null && v !== undefined && v !== '' && !Number.isNaN(Number(v));
+  const when = (p) => { const m = /^(\d{1,2})(?::(\d{2}))?\s*([AP])M/i.exec(String(p.kickoff || '')); let h = m ? Number(m[1]) % 12 + (m[3].toUpperCase() === 'P' ? 12 : 0) : 23, mi = m && m[2] ? Number(m[2]) : (m ? 0 : 59); return `${p.date || '9999-12-31'}T${String(h).padStart(2, '0')}:${String(mi).padStart(2, '0')}`; };
+  const dayText = (d) => { const x = new Date(d + 'T12:00:00'); return Number.isNaN(x.getTime()) ? d : x.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }); };
+  const odds = (o) => (isNum(o) ? (Number(o) > 0 ? '+' + Number(o) : String(Number(o))) : '');
+  const units = (u) => (Number(u) === 1 ? '1 unit' : `${Number(u)} units`);
+  const pickText = (r) => { const s = String(r.selection || ''); const m = /^(.*) ATS(?: \(([-+]?[\d.]+|PK)\))?$/.exec(s); if (!m) return s; if (!m[2]) return m[1]; return `${m[1]} ${m[2] === 'PK' || /^[-+]/.test(m[2]) ? m[2] : '+' + m[2]}`; };
+  const side = (g, m) => (Math.abs(m) < 0.05 ? 'even' : `${m > 0 ? g.home : g.away} by ${Math.abs(m).toFixed(1)}`);
+  const draw = () => {
+    const today = new Date(Date.now() - 5 * 3600 * 1000).toISOString().slice(0, 10);   // Eastern date, near enough for a day filter
+    const picksAll = (dash.data('picks').data || []).filter((r) => r.sport === 'CFB' && r.result === 'Pending' && String(r.date || '') >= today);
+    const avail = dash.data('avail').data || [];
+    const info = (dash.data('card_info').data || []).find((c) => c.sport === 'CFB') || {};
+    const games = new Map();
+    for (const p of picksAll) { if (!games.has(p.game)) games.set(p.game, { game: p.game, date: p.date, kickoff: p.kickoff, t: when(p), rows: [] }); games.get(p.game).rows.push(p); }
+    const list = [...games.values()].sort((a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : a.game.localeCompare(b.game)));
+    const bets = picksAll.filter((r) => r.bet).sort((a, b) => (when(a) < when(b) ? -1 : when(a) > when(b) ? 1 : a.game.localeCompare(b.game)));
+    sec.replaceChildren();
+    const bar = el('div', 'sh-bar');
+    const back = el('button', 'sb-refresh', '← Back'); back.type = 'button'; back.addEventListener('click', () => history.back());
+    const pdf = el('button', 'sb-refresh', 'Save as PDF'); pdf.type = 'button'; pdf.addEventListener('click', () => window.print());
+    bar.append(back, pdf); sec.appendChild(bar);
+    sec.appendChild(el('h2', null, info.title || 'College Football Betting Sheet'));
+    const tot = bets.reduce((s, r) => s + Number(r.units || 0), 0);
+    sec.appendChild(el('div', 'sh-sub', `${bets.length} bets, ${tot} units, ${list.length} games` + (info.generated ? ` · built ${info.generated}` : '')));
+    // 1. the bets
+    sec.appendChild(el('h3', null, 'Bets'));
+    if (!bets.length) sec.appendChild(el('div', 'sh-note', 'No open bets.'));
+    else {
+      const t = el('table'); t.innerHTML = '<thead><tr><th>Kickoff</th><th>Game</th><th>Pick</th><th class="num">Price</th><th class="num">Units</th><th>Limit</th></tr></thead>';
+      const tb = el('tbody');
+      for (const r of bets) {
+        const tr = el('tr'); const d = new Date((r.date || '') + 'T12:00:00');
+        const dd = Number.isNaN(d.getTime()) ? r.date : d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+        tr.append(el('td', null, `${dd} ${r.kickoff || ''}`), el('td', null, r.game), el('td', null, pickText(r)), el('td', 'num', odds(r.odds)), el('td', 'num', String(Number(r.units || 0))), el('td', null, r.limit && r.limit !== '-' ? r.limit : ''));
+        tb.appendChild(tr);
+      }
+      t.appendChild(tb); sec.appendChild(t);
+    }
+    // 2. every game
+    sec.appendChild(el('h3', null, 'Every game'));
+    let day = '';
+    for (const g of list) {
+      if (g.date !== day) { day = g.date; sec.appendChild(el('div', 'sh-day', dayText(day))); }
+      const [away, home] = g.game.split(' @ ');
+      const av = avail.find((x) => x.game === g.game) || avail.find((x) => x.away === away && x.home === home);
+      const box = el('div', 'sh-game');
+      box.appendChild(el('b', 'sh-name', `${g.game} · ${g.kickoff || ''}` + (av && av.neutral ? ' · neutral site' : '')));
+      if (av && isNum(av.margin)) {
+        const sc = isNum(av.away_pts) && isNum(av.home_pts) ? ` (${away} ${Number(av.away_pts).toFixed(1)}, ${home} ${Number(av.home_pts).toFixed(1)})` : '';
+        box.appendChild(el('div', 'sh-line', `Model: ${side(av, Number(av.margin))}${sc}` + (isNum(av.total) ? `, total ${Number(av.total).toFixed(1)}` : '')));
+        const ln = [];
+        if (isNum(av.spread)) ln.push(Number(av.spread) === 0 ? 'pick’em' : `${Number(av.spread) < 0 ? home : away} −${Math.abs(Number(av.spread))}`);
+        if (isNum(av.total_line)) ln.push(`total ${av.total_line}`);
+        if (ln.length) box.appendChild(el('div', 'sh-line', `Line: ${ln.join(', ')} (${av.spread_source === 'Hard Rock' ? 'Hard Rock' : 'market median, no Hard Rock line yet'})`));
+      }
+      const order = { Spread: 0, Total: 1, Moneyline: 2 };
+      for (const r of g.rows.slice().sort((a, b) => (order[a.market] ?? 9) - (order[b.market] ?? 9))) {
+        const txt = r.bet ? `BET ${units(r.units)}: ${pickText(r)} ${odds(r.odds)}` + (r.limit && r.limit !== '-' ? ` · ${r.limit}` : '')
+          : `No bet (${r.market.toLowerCase()}): ${r.selection === 'No Pick' ? 'no line yet' : 'lean ' + pickText(r)}` + (isNum(r.lean) ? `, ${Number(r.lean).toFixed(1)} from the line` : '');
+        box.appendChild(el('div', 'sh-pick' + (r.bet ? ' bet' : ''), txt));
+      }
+      if (av && (av.teams || []).length) {
+        const parts = av.teams.map((tm) => { const names = (tm.players || []).filter((p) => Number(p.cost) >= 0.05).map((p) => `${p.player} ${p.pos || p.group || ''} −${Number(p.cost).toFixed(1)}`); return Number(tm.total) >= 0.05 ? `${tm.team} −${Number(tm.total).toFixed(1)} (${names.join(', ')})` : ''; }).filter(Boolean);
+        if (parts.length) box.appendChild(el('div', 'sh-line', `Players out: ${parts.join('; ')}`));
+      }
+      sec.appendChild(box);
+    }
+    sec.appendChild(el('div', 'sh-note', 'Bowl and playoff rule: bet the spread when the power-rating model is 2 or more points from Hard Rock’s line and the total when it is 3 or more, flat 1 unit, at Hard Rock’s number only. A bet is recorded once and not changed. Tested on 2021–2026 the model’s side covered 48.8% against the closing line, so there is no proven edge.'));
+  };
+  const close = () => { if (sec.hidden) return; sec.hidden = true; document.body.classList.remove('sheet-open'); const cur = document.getElementById(window.bmCurrent()); if (cur) cur.hidden = false; window.scrollTo(0, scrollY0); };
+  const open = () => {
+    scrollY0 = window.scrollY;
+    const cur = document.getElementById(window.bmCurrent()); if (cur) cur.hidden = true;
+    const g = document.getElementById('game'); if (g) g.hidden = true;
+    sec.hidden = false; document.body.classList.add('sheet-open'); draw(); window.scrollTo(0, 0);
+    history.pushState({ bmSheet: 1 }, '', '#sheet');
+  };
+  window.addEventListener('popstate', () => { if (!sec.hidden) { close(); history.replaceState(null, '', '#' + window.bmCurrent()); } });
+  document.addEventListener('click', (ev) => { if (ev.target.closest('.bm .sp-sheet-btn')) { ev.preventDefault(); open(); } });
+  dash.onData(() => { if (!sec.hidden) draw(); });
+  window.bmSheet = { open, close, draw };
 })();
 </script>
 <script>
