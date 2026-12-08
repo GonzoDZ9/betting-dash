@@ -74,9 +74,10 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); }
   };
   const load = async () => {
     const get = (f) => fetch(f + '?t=' + Date.now(), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    const [results, pga, dpw, avail, cfbBets] = await Promise.all([Promise.all(FEEDS.map(get)), get('pga_dash.json'), get('dpw_dash.json'), get('cfb_avail.json'), get('cfb_bets.json')]);
+    const [results, pga, dpw, avail, cfbBets, cfbScore] = await Promise.all([Promise.all(FEEDS.map(get)), get('pga_dash.json'), get('dpw_dash.json'), get('cfb_avail.json'), get('cfb_bets.json'), get('cfb_scorecards.json')]);
     loaded = Object.fromEntries(FEEDS.map((f, i) => [f, !!results[i]]));
     loaded['pga_dash.json'] = !!pga; sets.pga = pga ? [pga] : []; sets.dpw = dpw ? [dpw] : [];   // golf_engine feed, kept apart from the three betting models
+    sets.scorecards = cfbScore ? [cfbScore] : [];   // CFB scorecards (cfb_py scorecards.py)
     sets.avail = avail && Array.isArray(avail.games) ? avail.games : []; sets.avail_meta = avail ? [{ generated_at: avail.generated_at || '' }] : [];   // CFB players out (cfb_py availability.py)
     if (results.every((r) => !r)) { status = 'error'; message = 'None of the model feeds could be loaded.'; }
     else { merge(results); pyBets(cfbBets); status = 'ok'; Object.keys(calcs).forEach((k) => { calcs[k].value = undefined; }); }
@@ -681,7 +682,7 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); }
     <h2 class="picks-h2">Current card <small class="sp-label"></small></h2>
     <div class="mkt-seg" data-sect="card" role="group" aria-label="Filter by bet type" hidden><button data-m="all" aria-pressed="true">All picks</button><button data-m="ATS">ATS</button><button data-m="ML">ML</button><button data-m="TOT">Totals</button></div>
     <div class="card">
-      <div class="cardhead"><span><b class="sp-title"></b></span><span>Built <b class="sp-generated"></b></span><span><b class="sp-nbets"></b> bets</span><span><b class="sp-units"></b> units</span><span><b class="sp-ntop"></b> top picks</span><span class="sp-sheet" hidden><button class="sb-refresh sp-sheet-btn" type="button">Betting sheet (PDF)</button></span></div>
+      <div class="cardhead"><span><b class="sp-title"></b></span><span>Built <b class="sp-generated"></b></span><span><b class="sp-nbets"></b> bets</span><span><b class="sp-units"></b> units</span><span><b class="sp-ntop"></b> top picks</span><span class="sp-sheet" hidden><button class="sb-refresh sp-sheet-btn" type="button">Betting sheet (PDF)</button> <button class="sb-refresh sp-score-btn" type="button">Scorecards</button></span></div>
       <div class="empty sp-empty" hidden></div>
       <div class="mkt-empty sp-card-mkt-empty" hidden></div>
       <div class="scroll">
@@ -3415,7 +3416,8 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
   const units = (u) => (Number(u) === 1 ? '1 unit' : `${Number(u)} units`);
   const pickText = (r) => { const s = String(r.selection || ''); const m = /^(.*) ATS(?: \(([-+]?[\d.]+|PK)\))?$/.exec(s); if (!m) return s; if (!m[2]) return m[1]; return `${m[1]} ${m[2] === 'PK' || /^[-+]/.test(m[2]) ? m[2] : '+' + m[2]}`; };
   const side = (g, m) => (Math.abs(m) < 0.05 ? 'even' : `${m > 0 ? g.home : g.away} by ${Math.abs(m).toFixed(1)}`);
-  const draw = () => {
+  let mode = 'sheet';
+  const drawSheet = () => {
     const today = new Date(Date.now() - 5 * 3600 * 1000).toISOString().slice(0, 10);   // Eastern date, near enough for a day filter
     const picksAll = (dash.data('picks').data || []).filter((r) => r.sport === 'CFB' && r.result === 'Pending' && String(r.date || '') >= today);
     const avail = dash.data('avail').data || [];
@@ -3477,8 +3479,47 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
     }
     sec.appendChild(el('div', 'sh-note', 'Bowl and playoff rule: bet the spread when the power-rating model is 2 or more points from Hard Rock’s line and the total when it is 3 or more, flat 1 unit, at Hard Rock’s number only. A bet is recorded once and not changed. Tested on 2021–2026 the model’s side covered 48.8% against the closing line, so there is no proven edge.'));
   };
+  // ----- Scorecards (cfb_scorecards.json): forecast accuracy, ATS decision quality, betting profitability -----
+  const drawScores = () => {
+    const c = (dash.data('scorecards').data || [])[0];
+    sec.replaceChildren();
+    const bar = el('div', 'sh-bar');
+    const back = el('button', 'sb-refresh', '← Back'); back.type = 'button'; back.addEventListener('click', () => history.back());
+    const pdf = el('button', 'sb-refresh', 'Save as PDF'); pdf.type = 'button'; pdf.addEventListener('click', () => window.print());
+    bar.append(back, pdf); sec.appendChild(bar);
+    sec.appendChild(el('h2', null, 'College Football Scorecards'));
+    if (!c) { sec.appendChild(el('div', 'sh-note', 'No scorecards have been published yet.')); return; }
+    const n1 = (v) => (isNum(v) ? Number(v).toFixed(2) : '—');
+    const rec = (r) => (r && (r.w + r.l + r.p) ? `${r.w}–${r.l}${r.p ? '–' + r.p : ''}` : '—');
+    const pct = (r) => (r && isNum(r.pct) ? Number(r.pct).toFixed(1) + '%' : '—');
+    const table = (head, rows) => { const t = el('table'); const th = el('tr'); head.forEach((h, i) => th.appendChild(el('th', i ? 'num' : null, h))); const hd = el('thead'); hd.appendChild(th); t.appendChild(hd); const tb = el('tbody'); for (const r of rows) { const tr = el('tr'); r.forEach((v, i) => tr.appendChild(el('td', i ? 'num' : null, v))); tb.appendChild(tr); } t.appendChild(tb); const w = el('div', 'scroll'); w.appendChild(t); return w; };
+    const src = c.sources || {};
+    sec.appendChild(el('div', 'sh-sub', `${c.season} season, power-rating model · FBS v FBS from week ${c.first_week}` + (c.generated_at ? ` · updated ${c.generated_at}` : '')));
+    const blocks = (c.post && c.post.games ? [c.season_line, c.regular, c.post] : [c.season_line]).filter((b) => b && b.games);
+    sec.appendChild(el('h3', null, '1. Forecast accuracy'));
+    sec.appendChild(table(['', 'Games', 'Margin miss', 'Line’s miss', 'Margin bias', 'Total miss', 'Line’s miss', 'Total bias'], blocks.map((b) => [b.label, String(b.games), n1(b.margin_miss_lined), n1(b.line_margin_miss), n1(b.margin_bias), n1(b.total_miss), n1(b.line_total_miss), n1(b.total_bias)])));
+    sec.appendChild(el('div', 'sh-note', 'Miss is the average number of points the projection was off by; lower is better. The line’s miss is the same measure for the betting line. Bias is the average of projection minus result (positive means too high on the home team, or on the total).'));
+    sec.appendChild(el('h3', null, '2. ATS decision quality'));
+    sec.appendChild(table(['', 'Model side v line', 'Cover %', 'When 2+ pts off', 'Cover %', 'Total lean', 'Right %', 'When 3+ pts off', 'Right %'], blocks.map((b) => [b.label, rec(b.ats), pct(b.ats), rec(b.ats_2plus), pct(b.ats_2plus), rec(b.total_lean), pct(b.total_lean), rec(b.total_3plus), pct(b.total_3plus)])));
+    sec.appendChild(el('div', 'sh-note', 'Every game, no stake rule: did the side of the line the model was on cover? Break-even at −110 is 52.4%. The "2+" and "3+" columns are the games that would pass the bet rule.'));
+    sec.appendChild(el('h3', null, '3. Betting profitability'));
+    const bets = c.betting || [];
+    if (!bets.length) sec.appendChild(el('div', 'sh-note', 'No bets recorded yet.'));
+    else sec.appendChild(table(['', 'Market', 'Bets', 'Pending', 'W–L–P', 'Staked', 'Units +/−', 'ROI', 'Avg CLV'], bets.map((b) => [b.source, b.market, String(b.bets), String(b.pending), `${b.w}–${b.l}–${b.p}`, n1(b.staked), (isNum(b.profit) && Number(b.profit) > 0 ? '+' : '') + n1(b.profit), isNum(b.roi) ? Number(b.roi).toFixed(1) + '%' : '—', isNum(b.clv) ? n1(b.clv) : '—'])));
+    sec.appendChild(el('div', 'sh-note', 'Only bets recorded in the Python bet ledger (bowl season on), at their recorded prices and stakes. CLV is the points a bet’s number beat the closing number by. Earlier 2026 bets were the old model’s and are on the main page’s record.'));
+    if ((c.by_week || []).length) {
+      sec.appendChild(el('h3', null, 'By week'));
+      sec.appendChild(table(['', 'Games', 'Margin miss', 'Line’s miss', 'Model side', 'Cover %', 'Total lean', 'Right %'], c.by_week.map((b) => [b.week, String(b.games), n1(b.margin_miss_lined), n1(b.line_margin_miss), rec(b.ats), pct(b.ats), rec(b.total_lean), pct(b.total_lean)])));
+    }
+    const r = c.reference;
+    if (r) { sec.appendChild(el('h3', null, 'For comparison')); sec.appendChild(el('div', 'sh-note', `${r.label}: margin miss ${r.margin_miss} (line ${r.line_margin_miss}), model side covered ${r.ats_pct}%, total miss ${r.total_miss} (line ${r.line_total_miss}), total lean right ${r.total_lean_pct}%. ${r.note}`)); }
+    const parts = []; if (src.rebuilt) parts.push(`${src.rebuilt} games played before the log existed were re-run week by week using only earlier games, against the market-median line`); if (src.live) parts.push(`${src.live} games use the projection saved before kickoff`);
+    if (parts.length) sec.appendChild(el('div', 'sh-note', parts.join('; ') + '.'));
+  };
+  const draw = () => (mode === 'scores' ? drawScores() : drawSheet());
   const close = () => { if (sec.hidden) return; sec.hidden = true; document.body.classList.remove('sheet-open'); const cur = document.getElementById(window.bmCurrent()); if (cur) cur.hidden = false; window.scrollTo(0, scrollY0); };
-  const open = () => {
+  const open = (m) => {
+    mode = m === 'scores' ? 'scores' : 'sheet';
     scrollY0 = window.scrollY;
     const cur = document.getElementById(window.bmCurrent()); if (cur) cur.hidden = true;
     const g = document.getElementById('game'); if (g) g.hidden = true;
@@ -3486,7 +3527,7 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
     history.pushState({ bmSheet: 1 }, '', '#sheet');
   };
   window.addEventListener('popstate', () => { if (!sec.hidden) { close(); history.replaceState(null, '', '#' + window.bmCurrent()); } });
-  document.addEventListener('click', (ev) => { if (ev.target.closest('.bm .sp-sheet-btn')) { ev.preventDefault(); open(); } });
+  document.addEventListener('click', (ev) => { if (ev.target.closest('.bm .sp-sheet-btn')) { ev.preventDefault(); open('sheet'); } else if (ev.target.closest('.bm .sp-score-btn')) { ev.preventDefault(); open('scores'); } });
   dash.onData(() => { if (!sec.hidden) draw(); });
   window.bmSheet = { open, close, draw };
 })();
