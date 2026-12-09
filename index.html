@@ -75,9 +75,11 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); }
   };
   const load = async () => {
     const get = (f) => fetch(f + '?t=' + Date.now(), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    const [results, pga, dpw, avail, cfbBets, cfbScore] = await Promise.all([Promise.all(FEEDS.map(get)), get('pga_dash.json'), get('dpw_dash.json'), get('cfb_avail.json'), get('cfb_bets.json'), get('cfb_scorecards.json')]);
+    const [results, pga, dpw, avail, cfbBets, cfbScore, cfbTeams, cfbWx] = await Promise.all([Promise.all(FEEDS.map(get)), get('pga_dash.json'), get('dpw_dash.json'), get('cfb_avail.json'), get('cfb_bets.json'), get('cfb_scorecards.json'), get('cfb_teams.json'), get('cfb_weather.json')]);
     loaded = Object.fromEntries(FEEDS.map((f, i) => [f, !!results[i]]));
     loaded['pga_dash.json'] = !!pga; sets.pga = pga ? [pga] : []; sets.dpw = dpw ? [dpw] : [];   // golf_engine feed, kept apart from the three betting models
+    window.bmTeams = cfbTeams && typeof cfbTeams === 'object' ? cfbTeams : {};   // CFB team color badges (cfb_py team_badges.py)
+    window.bmWx = cfbWx && cfbWx.games && typeof cfbWx.games === 'object' ? cfbWx.games : {};   // CFB game weather (cfb_py weather.py)
     sets.scorecards = cfbScore ? [cfbScore] : [];   // CFB scorecards (cfb_py scorecards.py)
     sets.avail = avail && Array.isArray(avail.games) ? avail.games : []; sets.avail_meta = avail ? [{ generated_at: avail.generated_at || '' }] : [];   // CFB players out (cfb_py availability.py)
     if (results.every((r) => !r)) { status = 'error'; message = 'None of the model feeds could be loaded.'; }
@@ -486,6 +488,7 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); }
 <section class="page" id="sheet" hidden></section>
 <style>
 .bm .gm-link { color: inherit; text-decoration: underline; text-decoration-color: var(--color-fg-muted); text-underline-offset: 2px; cursor: pointer; }
+.bm .tb { display: inline-block; min-width: 2.5em; padding: 0 4px; margin-right: 5px; border-radius: 5px; border: 1.5px solid transparent; font-size: 0.72em; font-weight: 700; line-height: 1.5; letter-spacing: 0.03em; text-align: center; vertical-align: 0.08em; white-space: nowrap; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .bm #sheet .sh-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: var(--cds-gap-md); }
 .bm #sheet h2 { margin: 0; }
 .bm #sheet .sh-sub { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: 2px 0 var(--cds-gap-md); }
@@ -504,7 +507,7 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); }
   body.sheet-open * { visibility: hidden !important; }
   body.sheet-open #sheet, body.sheet-open #sheet * { visibility: visible !important; }
   body.sheet-open #sheet { position: absolute; left: 0; top: 0; width: 100%; margin: 0; padding: 0 8px; background: #fff !important; color: #000 !important; font-size: 11pt; }
-  body.sheet-open #sheet * { color: #000 !important; background: transparent !important; border-color: #999 !important; }
+  body.sheet-open #sheet *:not(.tb) { color: #000 !important; background: transparent !important; border-color: #999 !important; }
   body.sheet-open #sheet .sh-bar { display: none !important; }
   body.sheet-open { background: #fff !important; }
   @page { margin: 12mm; }
@@ -520,6 +523,13 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); }
 .bm .gm-row { display: grid; grid-template-columns: minmax(0, 1fr) clamp(84px, 30%, 220px) 3.2rem; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--color-border-line); font-size: var(--cds-font-size-body); }
 .bm .gm-row.kid { padding: 5px 0 5px 14px; border-top: 0; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
 .bm .gm-row.tot { font-weight: 600; }
+.gm-wx { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; padding: 8px 10px; margin: var(--cds-gap-sm) 0; border: 1px solid var(--color-border-line); border-radius: 8px; font-size: var(--cds-font-size-body); }
+.gm-wx b { font-weight: 600; }
+.gm-wx small { flex-basis: 100%; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.gm-sub2 { font-weight: 600; margin-top: var(--cds-gap-lg); padding-top: var(--cds-gap-sm); border-top: 1px solid var(--color-border-line); }
+.gm-mv { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; font-size: var(--cds-font-size-caption); }
+.gm-mv span:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gm-mv-h { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-top: var(--cds-gap-sm); }
 .bm .gm-row.grp { cursor: pointer; }
 .bm .gm-row .n { text-align: right; font-variant-numeric: tabular-nums; }
 .bm .gm-bar { position: relative; height: 12px; background: var(--color-bg); border-radius: 3px; }
@@ -2942,6 +2952,24 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
     const av = avAll.find((g) => g.game === game) || avAll.find((g) => g.away === away && g.home === home);
     const pw = av && av.week === 'post' && num(av.margin) ? av : null;
     sec.replaceChildren();
+    const wxBox = () => {      // game weather (cfb_weather.json): recorded for played games, a stadium forecast for upcoming ones
+      const W = window.bmWx || {}; const names = [game, away + ' @ ' + home];
+      let w = null; const d = String(p0.date || (av && av.date) || '').slice(0, 10);
+      for (const n of names) { if (!w && d && W[n + '|' + d]) w = W[n + '|' + d]; }
+      if (!w) { for (const n of names) { const ks = Object.keys(W).filter((k) => k.startsWith(n + '|')).sort(); if (!w && ks.length && (ks.length === 1 || pw)) w = W[ks[ks.length - 1]]; } }
+      if (!w) return null;
+      const b = el('div', 'gm-wx'); const add = (k, v) => { const s = el('span'); s.append(el('b', null, k + ' '), document.createTextNode(v)); b.appendChild(s); };
+      const inch = (v) => (Number(v) < 0.005 ? 'none' : Number(v).toFixed(2) + ' in');
+      if (w.kind === 'indoors') { add('Weather', 'Indoors'); b.appendChild(el('small', null, (w.place ? w.place + '. ' : '') + 'Played under a roof, so weather is not a factor.')); return b; }
+      if (w.kind === 'too_early') { add('Weather', 'Forecast not out yet'); b.appendChild(el('small', null, (w.place ? w.place + '. ' : '') + 'The forecast reaches about two weeks ahead' + (num(w.days) ? ', so this game gets one in about ' + w.days + (Number(w.days) === 1 ? ' day.' : ' days.') : '.'))); return b; }
+      if (num(w.temp)) add('Temp', Math.round(w.temp) + '°F');
+      if (num(w.wind)) add('Wind', Math.round(w.wind) + ' mph' + (num(w.gust) && Number(w.gust) > Number(w.wind) + 2 ? ', gusts ' + Math.round(w.gust) : ''));
+      if (w.kind === 'forecast') { if (num(w.pop)) add('Chance of rain', Math.round(w.pop) + '%'); if (num(w.precip)) add('Rain', inch(w.precip)); }
+      else { if (num(w.precip)) add('Rain', inch(w.precip)); if (w.cond) add('Sky', w.cond); }
+      if (num(w.snow) && Number(w.snow) >= 0.05) add('Snow', Number(w.snow).toFixed(1) + ' in');
+      b.appendChild(el('small', null, (w.place ? w.place + '. ' : '') + (w.kind === 'forecast' ? 'Forecast for kickoff through the next three hours (Open-Meteo); wind is the strongest hour.' : 'Recorded at the game (CollegeFootballData).')));
+      return b;
+    };
     const back = el('button', 'sb-refresh gm-back', '\u2190 Back'); back.addEventListener('click', () => history.back()); sec.appendChild(back);
     sec.appendChild(el('h2', null, game));
     sec.appendChild(el('div', 'gm-sub', [period ? 'Week ' + period : '', p0.date ? F.fD(p0.date) : '', p0.kickoff || '', (pw ? pw.neutral : ex && ex.neutral) ? 'Neutral site' : '', p0.score ? 'Final: ' + p0.score : ''].filter(Boolean).join(' \u00b7 ')));
@@ -3031,7 +3059,11 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
     if (pw) {
       const m = Number(pw.margin), sg = m >= 0 ? 1 : -1, fv = m >= 0 ? home : away, dg = m >= 0 ? away : home;
       const rk = (r, n) => (num(r) ? ` (${Number(r).toFixed(1)}${num(n) ? ', #' + n : ''})` : '');
-      const rows = [{ label: `Power rating: ${home}${rk(pw.home_rating, pw.home_rank)} vs ${away}${rk(pw.away_rating, pw.away_rank)}`, v: Number(pw.rating_gap || 0) }];
+      const P = pw.parts && pw.parts.home && pw.parts.away ? pw.parts : null;
+      const s1 = (v) => (Math.abs(Number(v)) < 0.05 ? '0.0' : (Number(v) > 0 ? '+' : '\u2212') + Math.abs(Number(v)).toFixed(1));
+      const PK = [['own_pts', 'Scores in their own games'], ['own_eff', 'Efficiency in their own games (EPA)'], ['sched', 'Strength of schedule'], ['last', 'Last season’s rating, carried over'], ['talent', 'Recruiting talent']];
+      const rows = [{ label: `Power rating: ${home}${rk(pw.home_rating, pw.home_rank)} vs ${away}${rk(pw.away_rating, pw.away_rank)}`, v: Number(pw.rating_gap || 0), id: 'pw_rating',
+        kids: P ? PK.map(([k, lab]) => ({ label: `${lab}: ${home} ${s1(P.home[k])}, ${away} ${s1(P.away[k])}`, v: Number(P.home[k]) - Number(P.away[k]) })) : null }];
       if (Math.abs(Number(pw.hfa || 0)) >= 0.05) rows.push({ label: 'Home field', v: Number(pw.hfa) });
       if (Math.abs(Number(pw.out_home || 0)) >= 0.05) rows.push({ label: `${home} players out`, v: -Number(pw.out_home) });
       if (Math.abs(Number(pw.out_away || 0)) >= 0.05) rows.push({ label: `${away} players out`, v: Number(pw.out_away) });
@@ -3039,14 +3071,48 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
       card.id = 'game-power';
       card.appendChild(el('h3', null, `Power-rating model: where the ${Math.abs(m).toFixed(1)} points come from`));
       const leg = el('div', 'gm-leg'); leg.innerHTML = `<i style="background:var(--color-ok)"></i>toward ${esc(fv)} &nbsp; <i style="background:var(--color-warn)"></i>toward ${esc(dg)}`; card.appendChild(leg);
-      for (const x of rows) { const r = el('div', 'gm-row'); const v = sg * x.v; r.append(el('span', null, x.label), bar(v, mx, true), el('span', 'n', f1(v))); card.appendChild(r); }
+      const opn = state.open || (state.open = {});
+      const prow = (x, cls) => { const r = el('div', 'gm-row' + (cls ? ' ' + cls : '')); const v = sg * x.v; r.append(el('span', null, x.label + (x.kids ? (opn[x.id] === false ? ' ▾' : ' ▴') : '')), bar(v, mx, true), el('span', 'n', f1(v))); return r; };
+      for (const x of rows) {
+        const r = prow(x, x.kids ? 'grp' : ''); card.appendChild(r);
+        if (x.kids) { r.addEventListener('click', () => { opn[x.id] = opn[x.id] === false; draw(); }); if (opn[x.id] !== false) for (const c of x.kids) card.appendChild(prow(c, 'kid')); }
+      }
       const tr = el('div', 'gm-row tot'); const a = el('span', null, 'Model margin'), b = el('span', null, side(m)); b.style.textAlign = 'right'; b.style.gridColumn = '2 / 4'; tr.append(a, b); card.appendChild(tr);
-      card.appendChild(el('div', 'gm-note', `Bowl and playoff games are projected by the power-rating model: one opponent-adjusted rating per team, in points, from this season’s margins and efficiency.${pw.neutral ? ' Neutral site, so no home field.' : ''} The total comes from each team’s scoring and scoring-allowed ratings. Bars to the right help ${fv}, bars to the left help ${dg}.` + (pw.updated ? ` Updated ${pw.updated}.` : '')));
+      if (P) {
+        card.appendChild(el('div', 'gm-note', `The five indented rows are what each rating is made of, and they add up to it exactly. Each shows both teams’ points and the bar shows the difference. Tap the rating row to fold them away.`));
+        const gl = (label, G) => {
+          if (!G || !(G.up || []).length && !(G.down || []).length) return;
+          card.appendChild(el('div', 'gm-mv-h', `${label} (${G.n} games counted)`));
+          for (const g of (G.up || []).concat(G.down || [])) {
+            const [a, b] = String(g.score || '').split('-').map(Number); const res = a > b ? 'won' : a < b ? 'lost' : 'tied';
+            const r = el('div', 'gm-mv'); const v = el('span', null, s1(g.share)); v.style.color = Number(g.share) >= 0 ? 'var(--color-ok)' : 'var(--color-warn)';
+            r.append(el('span', null, `Wk ${g.wk}: ${g.site === 'A' ? 'at' : 'vs'} ${g.opp}${g.site === 'N' ? ' (neutral)' : ''}, ${res} ${g.score}`), v); card.appendChild(r);
+          }
+        };
+        card.appendChild(el('div', 'gm-sub2', 'Games that moved each rating most'));
+        gl(home, P.home_games); gl(away, P.away_games);
+        card.appendChild(el('div', 'gm-note', 'Points each game added to or took off that team’s rating, measured against an even game on a neutral field. A close loss to a strong team can still be a small number because the opponent’s strength is counted under strength of schedule.'));
+        if (P.total && num(pw.total)) {
+          const T = P.total; const outT = num(pw.total_raw) ? Number(pw.total) - Number(pw.total_raw) : 0;
+          const tr2 = [[`${home} offense`, T.home_off], [`${away} defense`, T.away_def], [`${away} offense`, T.away_off], [`${home} defense`, T.home_def]];
+          if (Math.abs(outT) >= 0.05) tr2.push(['Players out', outT]);
+          const mt = Math.max(3, ...tr2.map((x) => Math.abs(Number(x[1]))));
+          card.appendChild(el('div', 'gm-sub2', `Where the ${Number(pw.total).toFixed(1)} total comes from`));
+          const lg = el('div', 'gm-leg'); lg.innerHTML = '<i style="background:var(--color-ok)"></i>adds points &nbsp; <i style="background:var(--color-warn)"></i>takes points away'; card.appendChild(lg);
+          const b0 = el('div', 'gm-row'); const bs = el('span', null, Number(T.base).toFixed(1)); bs.style.textAlign = 'right'; bs.style.gridColumn = '2 / 4'; b0.append(el('span', null, 'Two average teams this season'), bs); card.appendChild(b0);
+          for (const [lab, v] of tr2) { const r = el('div', 'gm-row'); r.append(el('span', null, lab), bar(Number(v), mt, true), el('span', 'n', f1(Number(v)))); card.appendChild(r); }
+          const t3 = el('div', 'gm-row tot'); const tv = el('span', null, Number(pw.total).toFixed(1)); tv.style.textAlign = 'right'; tv.style.gridColumn = '2 / 4'; t3.append(el('span', null, 'Model total'), tv); card.appendChild(t3);
+          card.appendChild(el('div', 'gm-note', 'A defense with a minus number allows fewer points than average, so it pulls the total down.'));
+        }
+      }
+      if (!ex) { const wb = wxBox(); if (wb) card.appendChild(wb); }
+      card.appendChild(el('div', 'gm-note', `Bowl and playoff games are projected by the power-rating model: one opponent-adjusted rating per team, in points, from this season’s margins and efficiency.${pw.neutral ? ' Neutral site, so no home field.' : ''} This model is a straight weighted fit, so the breakdown is exact rather than estimated: every part is the real number of points it put into the rating. Bars to the right help ${fv}, bars to the left help ${dg}.` + (pw.updated ? ` Updated ${pw.updated}.` : '')));
       if (!ex) return;      // no 42-factor breakdown in the feed for this game
       card = el('div', 'card'); card.id = 'game-42'; sec.appendChild(card);
     }
     if (!ex) {
       card.appendChild(el('h3', null, 'Where the margin comes from'));
+      { const wb = wxBox(); if (wb) card.appendChild(wb); }
       card.appendChild(el('div', 'gm-note', 'The factor breakdown for this game is not in the feed. It is written by the CFB dashboard export from the December 1, 2026 version on, for games in the week the model is running.'));
       return;
     }
@@ -3066,6 +3132,7 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
     const max = Math.max(3, ...live.map((x) => Math.abs(x.v)), ...live.flatMap((x) => (x.kids || []).map((c) => Math.abs(c.v))));
     card.appendChild(el('h3', null, pw ? `42-factor model: where its ${Math.abs(total).toFixed(1)} points come from` : `Where the ${Math.abs(total).toFixed(1)} points come from`));
     if (pw) card.appendChild(el('div', 'gm-note', 'Shown for comparison. This is the older 42-factor model’s reading of the same game, factor by factor. Bowl and playoff bets come from the power-rating model above, not from this one.'));
+    { const wb = wxBox(); if (wb) card.appendChild(wb); }
     const leg = el('div', 'gm-leg'); leg.innerHTML = `<i style="background:var(--color-ok)"></i>toward ${esc(fav)} &nbsp; <i style="background:var(--color-warn)"></i>toward ${esc(dog)}`; card.appendChild(leg);
     const top = live.filter((x) => sgn * x.v > 0).slice(0, 3), agst = live.filter((x) => sgn * x.v < 0).sort((a, b) => sgn * (a.v - b.v)).slice(0, 2);
     const lst = (a) => a.map((x) => `${x.label} (${f1(sgn * x.v)})`).join(', ');
@@ -3533,6 +3600,48 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
   document.addEventListener('click', (ev) => { if (ev.target.closest('.bm .sp-sheet-btn')) { ev.preventDefault(); open('sheet'); } else if (ev.target.closest('.bm .sp-score-btn')) { ev.preventDefault(); open('scores'); } });
   dash.onData(() => { if (!sec.hidden) draw(); });
   window.bmSheet = { open, close, draw };
+})();
+</script>
+
+<script>
+// ----- Team color badges (College Football): a small badge in the team's own colors with its abbreviation, in front of
+// each team name wherever a matchup "Away @ Home" is shown. No logo images. Runs after every redraw. -----
+(() => {
+  const root = document.querySelector('.bm') || document.body;
+  const hexOk = (c) => /^#[0-9a-f]{6}$/i.test(c || '');
+  const lum = (c) => { const n = parseInt(c.slice(1), 16); const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(n >> 16 & 255) + 0.7152 * f(n >> 8 & 255) + 0.0722 * f(n & 255); };
+  const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  const badge = (name) => {
+    const t = (window.bmTeams || {})[name]; if (!t) return null;
+    const bg = hexOk(t.c) ? t.c : '#6b7280';
+    const fg = hexOk(t.k) && contrast(bg, t.k) >= 3 ? t.k : (contrast(bg, '#ffffff') >= contrast(bg, '#111111') ? '#ffffff' : '#111111');
+    const s = document.createElement('span'); s.className = 'tb'; s.textContent = t.a || name.slice(0, 3).toUpperCase(); s.title = name;
+    s.style.background = bg; s.style.color = fg; s.style.borderColor = hexOk(t.k) ? t.k : bg;
+    return s;
+  };
+  // the longest known team name that `text` starts with, followed by the end, a space, a comma or a bracket
+  const lead = (text) => { const T = window.bmTeams || {}; let best = ''; for (const n in T) { if (n.length > best.length && text.startsWith(n) && (text.length === n.length || /[\s,(·]/.test(text[n.length]))) best = n; } return best; };
+  const decorate = () => {
+    const T = window.bmTeams || {}; if (!Object.keys(T).length) return;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.nodeValue.indexOf(' @ ') > 0 && !n.parentNode.closest('script,style,textarea,input,.tb,[data-nobadge]') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT) });
+    const hits = []; let n; while ((n = walker.nextNode())) hits.push(n);
+    for (const node of hits) {
+      const text = node.nodeValue, at = text.indexOf(' @ ');
+      const away = text.slice(0, at).trim(), rest = text.slice(at + 3), home = lead(rest);
+      if (!T[away] || !home) continue;
+      const lead0 = text.slice(0, text.indexOf(away));
+      const frag = document.createDocumentFragment();
+      if (lead0) frag.appendChild(document.createTextNode(lead0));
+      frag.append(badge(away), document.createTextNode(away), document.createTextNode(' @ '), badge(home), document.createTextNode(home));
+      if (rest.length > home.length) frag.appendChild(document.createTextNode(rest.slice(home.length)));
+      node.parentNode.replaceChild(frag, node);
+    }
+  };
+  let timer = 0; const later = () => { clearTimeout(timer); timer = setTimeout(() => { obs.disconnect(); try { decorate(); } finally { obs.observe(root, { childList: true, subtree: true, characterData: true }); } }, 60); };
+  const obs = new MutationObserver(later);
+  obs.observe(root, { childList: true, subtree: true, characterData: true });
+  dash.onData(later);
+  window.bmBadges = { decorate, badge };
 })();
 </script>
 <script>
