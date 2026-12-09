@@ -718,7 +718,14 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); }
       <p class="note sp-lean-rec"></p>
       <h4 class="sub sp-lean-prop-title">Prop leans</h4>
       <div class="scroll sp-lean-prop-wrap"><table class="sp-lean-table" data-kind="prop" data-source="leans" data-row-key="sport,n"><thead><tr><th data-field="kickoff">Game time</th><th data-field="game">Game</th><th data-field="pick">Lean</th><th data-field="market">Bet type</th><th data-field="line">Line</th><th class="num" data-field="price">Price</th><th class="num" data-field="model_prob">Model %</th><th class="num" data-field="market_prob">Market %</th><th class="num" data-field="gap">Gap</th><th data-field="would_be">Would be a bet if…</th><th data-field="proj">Projection</th></tr></thead><tbody></tbody></table></div>
-      <h4 class="sub sp-lean-game-title">Game leans <small>ATS and moneyline</small></h4>
+    </div>
+
+    <div class="card sp-lean-game-card" style="margin-top: var(--cds-gap-md)" hidden>
+      <h3>Game leans <small>upcoming games — tracking only, not bets</small></h3>
+      <p class="note">The side the model leans to in each upcoming game, against the spread and on the moneyline. These didn't qualify as bets and never count toward the record.</p>
+      <div class="mkt-seg lean-seg" role="group" aria-label="Show ATS, moneyline or both"><button data-l="ats" aria-pressed="false">ATS</button><button data-l="ml" aria-pressed="false">ML</button><button data-l="both" aria-pressed="true">Both</button></div>
+      <button class="sb-refresh lean-copy" type="button" style="margin: 0 0 var(--cds-gap-sm) var(--cds-gap-sm); vertical-align: middle">Copy picks</button>
+      <p class="note sp-lean-game-empty" hidden></p>
       <div class="scroll sp-lean-game-wrap"><table class="sp-lean-table" data-kind="game" data-source="leans" data-row-key="sport,n"><thead><tr><th data-field="kickoff">Game time</th><th data-field="game">Game</th><th data-field="pick">Lean</th><th data-field="market">Bet type</th><th data-field="line">Line</th><th class="num" data-field="price">Price</th><th class="num" data-field="model_prob">Model %</th><th class="num" data-field="market_prob">Market %</th><th class="num" data-field="gap">Gap</th><th data-field="would_be">Would be a bet if…</th><th data-field="proj">Projection</th></tr></thead><tbody></tbody></table></div>
     </div>
 
@@ -1470,6 +1477,15 @@ const MKT_KEY = 'bm.cfbMkt.v1';
 let mktSel = { card: 'all', tiles: 'all', games: 'all' };
 try { mktSel = { ...mktSel, ...JSON.parse(localStorage.getItem(MKT_KEY) || '{}') }; } catch (e) { /* storage unavailable */ }
 const mktOf = (r) => { const m = String(r.market || '').toLowerCase(); return /spread|ats/.test(m) ? 'ATS' : /money|^ml/.test(m) ? 'ML' : /total|over|under/.test(m) ? 'TOT' : 'other'; };
+const LEAN_KEY = 'bm.nflLean.v1';
+let leanSel = 'both';
+try { const v = localStorage.getItem(LEAN_KEY); if (['ats', 'ml', 'both'].includes(v)) leanSel = v; } catch (e) { /* storage unavailable */ }
+const leanMkt = (r) => /spread|ats/i.test(r.market || '') ? 'ats' : /money|^ml$/i.test(r.market || '') ? 'ml' : '';
+const leanCopy = async (text) => {
+  try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; } } catch (e) { /* fall through to the older way */ }
+  const ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'absolute'; ta.style.left = '-9999px'; document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } ta.remove(); return ok;
+};
 const mktKeep = (sport, sect) => (r) => sport !== 'CFB' || mktSel[sect] === 'all' || mktOf(r) === mktSel[sect];
 const mktName = { ATS: 'ATS', ML: 'moneyline', TOT: 'totals' };
 const sumRows = (rows) => { rows = rows.filter((r) => r.bet !== ''); const g = rows.filter((r) => r.result === 'W' || r.result === 'L' || r.result === 'P'); const w = g.filter((r) => r.result === 'W').length, l = g.filter((r) => r.result === 'L').length, p = g.filter((r) => r.result === 'P').length; const risked = g.filter((r) => r.result !== 'P').reduce((a, r) => a + Number(r.units || 0), 0); const profit = g.reduce((a, r) => a + Number(r.profit || 0), 0); const clv = g.filter((r) => r.clv !== null && r.clv !== undefined && r.clv !== '').map((r) => Number(r.clv)); const pend = rows.filter((r) => r.result === 'Pending'); return { graded: g.length, w, l, p, record: `${w}-${l}-${p}`, win_pct: w + l ? Math.round(1000 * w / (w + l)) / 1000 : null, risked: Math.round(risked * 10) / 10, profit: Math.round(profit * 10) / 10, roi: risked ? Math.round(1000 * profit / risked) / 1000 : null, avg_clv: clv.length ? Math.round(1000 * clv.reduce((a, b) => a + b, 0) / clv.length) / 1000 : null, clv_n: clv.length, pending: pend.length, pending_units: Math.round(10 * pend.reduce((a, r) => a + Number(r.units || 0), 0)) / 10 }; };
@@ -1499,7 +1515,7 @@ const drawSport = (sport) => {
   q('.sp-nbets').textContent = me ? fN(me.n_bets) : '—'; q('.sp-units').textContent = me ? fN(me.units) : '—'; q('.sp-ntop').textContent = me ? fN(me.n_top) : '—';
   for (const c of ['.sp-title', '.sp-generated', '.sp-nbets', '.sp-units', '.sp-ntop']) { q(c).setAttribute('data-source', 'card_info'); q(c).setAttribute('data-where', 'sport=' + sport); }
   q('.sp-title').setAttribute('data-field', 'title'); q('.sp-generated').setAttribute('data-field', 'generated'); q('.sp-nbets').setAttribute('data-field', 'n_bets'); q('.sp-units').setAttribute('data-field', 'units'); q('.sp-ntop').setAttribute('data-field', 'n_top');
-  sec.querySelectorAll('.mkt-seg').forEach((g) => { g.hidden = sport !== 'CFB'; g.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === mktSel[g.dataset.sect]))); });
+  sec.querySelectorAll('.mkt-seg:not(.lean-seg)').forEach((g) => { g.hidden = sport !== 'CFB'; g.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === mktSel[g.dataset.sect]))); });
   const emp = q('.sp-empty'); emp.hidden = !(me && me.n_bets === 0); emp.textContent = me && me.n_bets === 0 ? (me.empty || 'No bets on this card.') : '';
   // card rows
   const spTimes = picks.status === 'ok' ? gameTimes(picks.data) : {};
@@ -1524,8 +1540,8 @@ const drawSport = (sport) => {
   // model leans (NFL): tracking-only picks listed under the card
   let leansAll = [];
   try { const L = dash.data('leans'); if (L && L.status === 'ok' && Array.isArray(L.data)) leansAll = L.data.filter((r) => r.sport === sport); } catch (e) { /* this copy of the dashboard has no leans feed */ }
-  const leanCard = q('.sp-lean-card');
-  leanCard.hidden = !leansAll.length;
+  const leanCard = q('.sp-lean-card'), gameCard = q('.sp-lean-game-card');
+  leanCard.hidden = !leansAll.length; gameCard.hidden = true;
   if (leansAll.length) {
     q('.sp-lean-rec').textContent = me && me.leans_record ? 'Leans record: ' + me.leans_record : '';
     const leanTimes = picks.status === 'ok' ? gameTimes(picks.data) : {};
@@ -1536,14 +1552,37 @@ const drawSport = (sport) => {
       { f: 'gap', fmt: (v) => (v === null || v === undefined || v === '' || isNaN(v)) ? '—' : (Number(v) >= 0.0005 ? '+' : '') + d3.format('.1f')(100 * v) + ' pts', cls: 'num' },
       { f: 'would_be', cls: 'wrap' }, { f: 'proj', cls: 'wrap' },
     ];
-    for (const kind of ['prop', 'game']) {
-      const rowsK = T.filter(leansAll.filter((r) => r.kind === kind), T.leanKey);
-      const lt = q(`.sp-lean-table[data-kind="${kind}"]`);
-      fillTable(lt, rowsK, lcols, (r) => `${r.sport},${r.n}`);
-      trackCol(lt, rowsK, T.leanKey);
-      q(`.sp-lean-${kind}-wrap`).hidden = q(`.sp-lean-${kind}-title`).hidden = !rowsK.length;
+    // prop leans stay in the Model leans card
+    const rowsP = T.filter(leansAll.filter((r) => r.kind === 'prop'), T.leanKey);
+    const ltP = q('.sp-lean-table[data-kind="prop"]');
+    fillTable(ltP, rowsP, lcols, (r) => `${r.sport},${r.n}`);
+    trackCol(ltP, rowsP, T.leanKey);
+    q('.sp-lean-prop-wrap').hidden = q('.sp-lean-prop-title').hidden = !rowsP.length;
+    leanCard.hidden = !rowsP.length;
+  // game leans: their own card, filtered to ATS, moneyline or both
+  const gameAll = leansAll.filter((r) => r.kind === 'game' && leanMkt(r));
+  const gameMine = T.filter(gameAll, T.leanKey);
+  gameCard.hidden = !gameMine.length;
+  if (gameMine.length) {
+    gameCard.querySelectorAll('.lean-seg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.l === leanSel)));
+    const rowsG = gameMine.filter((r) => leanSel === 'both' || leanMkt(r) === leanSel);
+    const ltG = q('.sp-lean-table[data-kind="game"]');
+    fillTable(ltG, rowsG, lcols, (r) => `${r.sport},${r.n}`);
+    trackCol(ltG, rowsG, T.leanKey);
+    // text for the Copy picks button: the rows on screen, grouped by game
+    const byGame = new Map();
+    for (const r of rowsG) {
+      const g = r.game || T.leanGame(r), when = leanTimes['NFL|' + g] || r.kickoff || '';
+      if (!byGame.has(g)) byGame.set(g, [g + (when ? ' · ' + when : '')]);
+      const odds = fOdds(r.price).replace('\u2212', '-');
+      byGame.get(g).push(String(r.pick || '') + (odds === '—' ? '' : ' (' + odds + ')'));
     }
-    if (T.view() === 'mine' && !leansAll.some((r) => T.has(T.leanKey(r)))) leanCard.hidden = true;
+    const cat = leanSel === 'ats' ? 'ATS' : leanSel === 'ml' ? 'ML' : 'ATS and ML';
+    gameCard._copy = { n: rowsG.length, text: [`${sport} game leans (${cat}) · ${rowsG.length} pick${rowsG.length === 1 ? '' : 's'}`, ...[...byGame.values()].map((l) => l.join('\n'))].join('\n\n') };
+    q('.sp-lean-game-wrap').hidden = !rowsG.length;
+    const empty = q('.sp-lean-game-empty'); empty.hidden = !!rowsG.length;
+    empty.textContent = rowsG.length ? '' : 'No ' + (leanSel === 'ats' ? 'ATS' : 'moneyline') + ' leans to show.';
+  }
   }
   // tiles
   const tiles = q('.sp-tiles');
@@ -1672,6 +1711,16 @@ const drawSport = (sport) => {
 for (const id of ['cfb', 'nfl', 'nhl']) {
   const sec = document.getElementById(id);
   sec.addEventListener('click', (ev) => {
+    const cb = ev.target.closest('.lean-copy');
+    if (cb) {
+      const c = cb.closest('.sp-lean-game-card')._copy || { n: 0, text: '' }, label = 'Copy picks';
+      const done = (t) => { cb.textContent = t; setTimeout(() => { cb.textContent = label; }, 2500); };
+      if (!c.n) { done('No picks to copy'); return; }
+      leanCopy(c.text).then((ok) => done(ok ? `Copied ${c.n} pick${c.n === 1 ? '' : 's'}` : 'Could not copy'));
+      return;
+    }
+    const lb = ev.target.closest('.lean-seg button');
+    if (lb) { leanSel = lb.dataset.l; try { localStorage.setItem(LEAN_KEY, leanSel); } catch (e) { /* storage unavailable */ } drawSport(id.toUpperCase()); return; }
     const mb = ev.target.closest('.mkt-seg button');
     if (mb) { mktSel[mb.closest('.mkt-seg').dataset.sect] = mb.dataset.m; try { localStorage.setItem(MKT_KEY, JSON.stringify(mktSel)); } catch (e) { /* storage unavailable */ } drawSport(id.toUpperCase()); return; }
     const th = ev.target.closest('.sp-picks-table th'); if (!th || !ev.target.closest('button')) return;
