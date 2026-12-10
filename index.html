@@ -3840,6 +3840,48 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
   setTimeout(draw, 0);
 })();
 </script>
+<script>
+// ---------- NHL tab: the bet card PDF built on GitHub (nhl_card.pdf + nhl_card.json, pushed by the NHL-Model repo) ----------
+(() => {
+  const sec = document.getElementById('nhl'); if (!sec) return;
+  let info = null, tried = false;
+  const fmt = (s) => {
+    const d = new Date(String(s).replace(' ', 'T'));
+    if (isNaN(d)) return s;
+    return d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  };
+  const draw = () => {
+    if (!sec.dataset.built || !info) return;
+    let box = sec.querySelector('.nhl-pdf');
+    if (!box) {
+      box = document.createElement('div'); box.className = 'card nhl-pdf';
+      box.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:var(--cds-gap-md);flex-wrap:wrap;margin-bottom:var(--cds-gap-md)';
+      sec.prepend(box);
+    }
+    const nb = (info.bets || []).length, u = (info.bets || []).reduce((a, b) => a + (b.units || 0), 0);
+    box.innerHTML = '';
+    const left = document.createElement('div');
+    const h = document.createElement('div'); h.style.cssText = 'font-weight:600';
+    h.textContent = 'Bet card for ' + new Date(info.date + 'T12:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+    const s = document.createElement('div'); s.className = 'note';
+    s.textContent = (info.kind === 'reprice' ? 'Re-priced ' : 'Built ') + fmt(info.built) + ' · ' + nb + (nb === 1 ? ' bet' : ' bets') +
+      (nb ? ' · ' + (Math.round(u * 100) / 100) + 'u' : '') + ' · Python model on GitHub';
+    left.append(h, s);
+    const a = document.createElement('a');
+    a.href = 'nhl_card.pdf?v=' + encodeURIComponent(info.built); a.target = '_blank'; a.rel = 'noopener';
+    a.textContent = 'Open PDF';
+    a.style.cssText = 'padding:var(--cds-pad-sm) var(--cds-pad-lg);border-radius:var(--cds-radius);background:var(--color-fg);color:var(--color-bg);font-weight:600;text-decoration:none;white-space:nowrap';
+    box.append(left, a);
+  };
+  const load = () => {
+    if (tried) return draw(); tried = true;
+    fetch('nhl_card.json?v=' + Date.now(), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { info = j; draw(); }).catch(() => {});
+  };
+  const tab = document.querySelector('.bm .tabs button[data-tab="nhl"]'); if (tab) tab.addEventListener('click', () => setTimeout(load, 0));
+  if (window.dash && dash.onData) dash.onData(() => setTimeout(load, 0));
+  setTimeout(load, 0);
+})();
+</script>
 </div>
 </body>
 </html>
