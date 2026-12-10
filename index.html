@@ -164,7 +164,8 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); }
 .bm .sb-tally { margin: var(--cds-gap-sm) 0 var(--cds-gap-md); }
 .bm .sb-tally .tile .v { font-size: 1.5rem; }
 .bm .sb-dates input[type=date] { font: inherit; font-size: var(--cds-font-size-body); background: var(--color-panel); color: var(--color-fg); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-xs) var(--cds-pad-sm); color-scheme: dark; }
-.bm .sb-refresh { font: inherit; font-size: var(--cds-font-size-caption); background: var(--color-panel); color: var(--color-fg); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-xs) var(--cds-pad-md); cursor: pointer; }
+.bm a.sb-refresh { text-decoration: none; display: inline-block; }
+.sb-refresh { font: inherit; font-size: var(--cds-font-size-caption); background: var(--color-panel); color: var(--color-fg); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-xs) var(--cds-pad-md); cursor: pointer; }
 </style><style>
 .bm .sync-btn { margin-left: var(--cds-gap-xs); margin-bottom: var(--cds-gap-xs); border: 1px solid var(--color-border-line) !important; border-radius: var(--cds-radius); padding: var(--cds-pad-xs) var(--cds-pad-sm) !important; font-size: var(--cds-font-size-caption) !important; background: var(--color-panel) !important; color: var(--color-fg-muted) !important; }
 .bm .sync-btn .dot { display: inline-block; width: .45rem; height: .45rem; border-radius: 50%; background: var(--color-border-line); margin-right: .35rem; vertical-align: 1px; }
@@ -693,7 +694,7 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); }
     <h2 class="picks-h2">Current card <small class="sp-label"></small></h2>
     <div class="mkt-seg" data-sect="card" role="group" aria-label="Filter by bet type" hidden><button data-m="all" aria-pressed="true">All picks</button><button data-m="ATS">ATS</button><button data-m="ML">ML</button><button data-m="TOT">Totals</button></div>
     <div class="card">
-      <div class="cardhead"><span><b class="sp-title"></b></span><span>Built <b class="sp-generated"></b></span><span><b class="sp-nbets"></b> bets</span><span><b class="sp-units"></b> units</span><span><b class="sp-ntop"></b> top picks</span><span class="sp-sheet" hidden><button class="sb-refresh sp-sheet-btn" type="button">Betting sheet (PDF)</button> <button class="sb-refresh sp-score-btn" type="button">Scorecards</button></span></div>
+      <div class="cardhead"><span><b class="sp-title"></b></span><span>Built <b class="sp-generated"></b></span><span><b class="sp-nbets"></b> bets</span><span><b class="sp-units"></b> units</span><span><b class="sp-ntop"></b> top picks</span><span class="sp-sheet" hidden><button class="sb-refresh sp-sheet-btn" type="button">Betting sheet (PDF)</button> <button class="sb-refresh sp-score-btn" type="button">Scorecards</button></span><span class="sp-pdfs" hidden><a class="sb-refresh sp-card-pdf" target="_blank" rel="noopener">Bet card (PDF)</a> <a class="sb-refresh sp-board-pdf" target="_blank" rel="noopener">Model board (PDF)</a></span></div>
       <div class="empty sp-empty" hidden></div>
       <div class="mkt-empty sp-card-mkt-empty" hidden></div>
       <div class="scroll">
@@ -1511,6 +1512,9 @@ const drawSport = (sport) => {
   const me = info.status === 'ok' ? info.data.find((r) => r.sport === sport) : null;
   q('.sp-label').textContent = me ? me.label : '';
   { const sb = q('.sp-sheet'); if (sb) sb.hidden = sport !== 'CFB'; }
+  { // the model's own bet card / model board PDFs, published next to the feed (NFL); opens the PDF, where it is saved, shared or printed
+    const pb = q('.sp-pdfs'), files = { NFL: ['nfl_card.pdf', 'nfl_board.pdf'] }[sport];
+    if (pb) { pb.hidden = !files; if (files) { const v = '?v=' + encodeURIComponent((me && me.generated) || Date.now()); q('.sp-card-pdf').href = files[0] + v; q('.sp-board-pdf').href = files[1] + v; } } }
   q('.sp-title').textContent = me ? me.title : '—'; q('.sp-generated').textContent = me ? me.generated : '—';
   q('.sp-nbets').textContent = me ? fN(me.n_bets) : '—'; q('.sp-units').textContent = me ? fN(me.units) : '—'; q('.sp-ntop').textContent = me ? fN(me.n_top) : '—';
   for (const c of ['.sp-title', '.sp-generated', '.sp-nbets', '.sp-units', '.sp-ntop']) { q(c).setAttribute('data-source', 'card_info'); q(c).setAttribute('data-where', 'sport=' + sport); }
