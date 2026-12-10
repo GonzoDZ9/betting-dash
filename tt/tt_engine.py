@@ -562,7 +562,8 @@ def main():
     if not slugs and "<loc>" in sm:
         # a sitemap index: follow the sitemap files it lists on this site (players first)
         subs = [u for u in re.findall(r"<loc>\s*([^<\s]+)\s*</loc>", sm) if u.startswith(SITE) and u != SITE + "/sitemap.xml"]
-        subs.sort(key=lambda u: 0 if "player" in u else 1)
+        if any("player" in u for u in subs):
+            subs = [u for u in subs if "player" in u]      # e.g. /sitemaps/players.xml (Dec 2026)
         for u in subs[:30]:
             slugs += re.findall(pat, fetch(u[len(SITE):], timeout=90) or "")
         slugs = sorted(set(slugs))
