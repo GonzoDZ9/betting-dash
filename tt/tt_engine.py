@@ -557,7 +557,18 @@ def main():
     track.setdefault("recent", [])
 
     sm = fetch("/sitemap.xml", timeout=90) or ""
-    slugs = re.findall(r"<loc>\s*%s/player/([^<\s]+)\s*</loc>" % re.escape(SITE), sm)
+    pat = r"<loc>\s*%s/player/([^<\s]+)\s*</loc>" % re.escape(SITE)
+    slugs = re.findall(pat, sm)
+    if not slugs and "<loc>" in sm:
+        # a sitemap index: follow the sitemap files it lists on this site (players first)
+        subs = [u for u in re.findall(r"<loc>\s*([^<\s]+)\s*</loc>", sm) if u.startswith(SITE) and u != SITE + "/sitemap.xml"]
+        subs.sort(key=lambda u: 0 if "player" in u else 1)
+        for u in subs[:30]:
+            slugs += re.findall(pat, fetch(u[len(SITE):], timeout=90) or "")
+        slugs = sorted(set(slugs))
+        print("sitemap index: %d files listed, %d players found" % (len(subs), len(slugs)))
+    if not slugs and sm:
+        print("sitemap reply starts: %s" % re.sub(r"\s+", " ", sm[:300]))
     sitemap_ok = bool(slugs)
     if not slugs:
         # The player list could not be read. Carry on with the players already known (the cache
