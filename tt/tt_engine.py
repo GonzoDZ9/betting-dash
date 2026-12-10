@@ -57,16 +57,24 @@ class Blocked(Exception):
     pass
 
 
-def fetch(path):
-    """GET a site path. Returns text, or None for 404 / repeated failure."""
+LAST_ERR = {}
+
+
+def fetch(path, timeout=30, tries=3):
+    """GET a site path. Returns text, or None for 404 / repeated failure (reason kept in LAST_ERR)."""
     global _fail_streak
     url = SITE + path
-    for attempt in range(3):
+    LAST_ERR.pop(path, None)
+    for attempt in range(tries):
         STATS["requests"] += 1
         try:
             req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "*/*"})
-            with urllib.request.urlopen(req, timeout=30) as r:
-                body = r.read().decode("utf-8", "replace")
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                raw = r.read()
+                if raw[:2] == b"\x1f\x8b":          # gzip body
+                    import gzip
+                    raw = gzip.decompress(raw)
+                body = raw.decode("utf-8", "replace")
             _fail_streak = 0
             time.sleep(PAUSE)
             return body
@@ -78,12 +86,14 @@ def fetch(path):
                 return None
             STATS["errors"] += 1
             _fail_streak += 1
+            LAST_ERR[path] = "HTTP %d" % e.code
             if e.code in (401, 403) and _fail_streak >= 6:
                 raise Blocked("site refused %d requests in a row (HTTP %d)" % (_fail_streak, e.code))
             time.sleep(4 * (attempt + 1) if e.code in (429, 500, 502, 503, 504) else 1)
-        except Exception:
+        except Exception as e:
             STATS["errors"] += 1
             _fail_streak += 1
+            LAST_ERR[path] = type(e).__name__ + (": " + str(e)[:120] if str(e) else "")
             time.sleep(2 * (attempt + 1))
         if _fail_streak >= 25:
             raise Blocked("25 failed requests in a row")
@@ -546,10 +556,17 @@ def main():
     track.setdefault("days", {})
     track.setdefault("recent", [])
 
-    sm = fetch("/sitemap.xml") or ""
-    slugs = re.findall(r"<loc>%s/player/([^<]+)</loc>" % re.escape(SITE), sm)
+    sm = fetch("/sitemap.xml", timeout=90) or ""
+    slugs = re.findall(r"<loc>\s*%s/player/([^<\s]+)\s*</loc>" % re.escape(SITE), sm)
+    sitemap_ok = bool(slugs)
     if not slugs:
-        raise Blocked("could not read the site's player list")
+        # The player list could not be read. Carry on with the players already known (the cache
+        # holds every player seen before); only brand-new players are missed until it works again.
+        why = LAST_ERR.get("/sitemap.xml") or ("%d bytes, no player links" % len(sm) if sm else "empty reply")
+        print("WARNING: sitemap unavailable (%s); using the %d cached players" % (why, len(players)))
+        slugs = sorted(s for s, p in players.items() if p.get("id"))
+        if len(slugs) < 200:
+            raise Blocked("could not read the site's player list (%s) and too few cached players" % why)
     slugset = set(slugs)
 
     weekday = dt.datetime.utcnow().weekday()
@@ -704,7 +721,8 @@ def main():
         json.dump(out, f, separators=(",", ":"))
     with open(TRACK, "w") as f:
         json.dump(track, f, separators=(",", ":"), sort_keys=True)
-    players = {s: p for s, p in players.items() if s in slugset}
+    if sitemap_ok:
+        players = {s: p for s, p in players.items() if s in slugset}
     with open(CACHE, "w") as f:
         json.dump({"updated": out["generated_at"], "players": players}, f, separators=(",", ":"), sort_keys=True)
     try:
