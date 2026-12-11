@@ -1,10 +1,10 @@
 {
- "built": "2026-12-11 09:14:04",
- "kind": "morning",
+ "built": "2026-12-11 17:31:47",
+ "kind": "reprice",
  "date": "2026-12-11",
- "summary": "4 bets (2.5 units), 0 top picks, 4 games (4 rated), 4 prop bets, 3 on soft Hard Rock lines, 27 tracked, 2 locked from earlier (4u). 9 new entries in Bets_Ledger. 2 earlier entries changed (see Notes in Bets_Ledger). 2 earlier bets locked on the card.",
+ "summary": "1 bet (0.5 units), 0 top picks, 8 games (8 rated), 1 prop bet, 0 on soft Hard Rock lines, 20 tracked, 6 locked from earlier (6.5u). 17 new entries in Bets_Ledger. 4 earlier entries changed (see Notes in Bets_Ledger). 6 earlier bets locked on the card.",
  "sources": {
-  "lines": "excel 091222_morning",
+  "lines": "python 173057_reprice",
   "weights": "Python's own fits (data/ledger)",
   "ledger": "Python's own (data/ledger)",
   "edge": "Python's own (data/ledger)",
@@ -17,10 +17,10 @@
    "start_et": "2026-12-11 19:00",
    "away": "NYI",
    "home": "CAR",
-   "home_p": 0.813,
+   "home_p": 0.8132,
    "goalies": [
     "Varlamov",
-    "Kochetkov?"
+    "Bussi"
    ]
   },
   {
@@ -30,7 +30,7 @@
    "home": "DET",
    "home_p": 0.5802,
    "goalies": [
-    "Korpisalo?",
+    "Korpisalo",
     "Tarasov"
    ]
   },
@@ -41,8 +41,8 @@
    "home": "PHI",
    "home_p": 0.6514,
    "goalies": [
-    "Cooley?",
-    "Woll?"
+    "Cooley",
+    "Woll"
    ]
   },
   {
@@ -50,82 +50,72 @@
    "start_et": "2026-12-11 22:00",
    "away": "LAK",
    "home": "SJS",
-   "home_p": 0.4465,
+   "home_p": 0.4466,
    "goalies": [
-    "Kuemper?",
-    "Askarov?"
+    "Kuemper",
+    "Nedeljkovic"
+   ]
+  },
+  {
+   "gid": "2026020514",
+   "start_et": "2026-12-12 13:00",
+   "away": "NJD",
+   "home": "BOS",
+   "home_p": 0.3995,
+   "goalies": [
+    "Hellebuyck?",
+    "Swayman?"
+   ]
+  },
+  {
+   "gid": "2026020515",
+   "start_et": "2026-12-12 13:00",
+   "away": "MTL",
+   "home": "CBJ",
+   "home_p": 0.4839,
+   "goalies": [
+    "Fowler?",
+    "Talbot?"
+   ]
+  },
+  {
+   "gid": "2026020517",
+   "start_et": "2026-12-12 15:30",
+   "away": "WPG",
+   "home": "MIN",
+   "home_p": 0.5996,
+   "goalies": [
+    "Daws?",
+    "Wallstedt?"
+   ]
+  },
+  {
+   "gid": "2026020516",
+   "start_et": "2026-12-12 15:30",
+   "away": "PIT",
+   "home": "TBL",
+   "home_p": 0.5947,
+   "goalies": [
+    "Silovs?",
+    "Vasilevskiy?"
    ]
   }
  ],
  "bets": [
   {
-   "gid": "2026020512",
-   "game": "NYI @ CAR",
-   "kind": "PTS",
-   "bet": "William Carrier (CAR)   Under 0.5   proj 0.4  SOFT",
-   "side": "UNDER",
-   "price": -145.0,
-   "book": "Hard Rock",
-   "model": 0.6155,
-   "market": 0.5541,
-   "edge": 0.0613,
-   "ev": 0.0399,
-   "units": 0.5,
-   "tier": 1,
-   "top": false,
-   "soft": true,
-   "conf": false
-  },
-  {
-   "gid": "2026020512",
-   "game": "NYI @ CAR",
+   "gid": "2026020513",
+   "game": "LAK @ SJS",
    "kind": "SOG",
-   "bet": "Shayne Gostisbehere (CAR)   Over 1.5   proj 2.1  MODEL  SOFT",
+   "bet": "Kiefer Sherwood (SJS)   Over 1.5   proj 2.1  MODEL",
    "side": "OVER",
-   "price": -125.0,
+   "price": -120.0,
    "book": "Hard Rock",
-   "model": 0.5759,
-   "market": 0.5203,
-   "edge": 0.0556,
-   "ev": 0.0367,
+   "model": 0.5689,
+   "market": 0.5101,
+   "edge": 0.0588,
+   "ev": 0.043,
    "units": 0.5,
    "tier": 1,
-   "top": false,
-   "soft": true,
-   "conf": false
-  },
-  {
-   "gid": "2026020510",
-   "game": "NYR @ DET",
-   "kind": "PTS",
-   "bet": "Viktor Arvidsson (DET)   Over 0.5   proj 0.7  SOFT",
-   "side": "OVER",
-   "price": -115.0,
-   "book": "Hard Rock",
-   "model": 0.553,
-   "market": 0.5,
-   "edge": 0.053,
-   "ev": 0.0339,
-   "units": 0.5,
-   "tier": 1,
-   "top": false,
-   "soft": true,
-   "conf": false
-  },
-  {
-   "gid": "2026020512",
-   "game": "NYI @ CAR",
-   "kind": "SOG",
-   "bet": "Sean Walker (CAR)   Over 1.5   proj 2.2  MODEL",
-   "side": "OVER",
-   "price": -135.0,
-   "book": "Hard Rock",
-   "model": 0.5974,
-   "market": 0.5347,
-   "edge": 0.0627,
-   "ev": 0.0399,
-   "units": 1.0,
-   "tier": 2,
    "top": false,
    "soft": false,
    "conf": false
@@ -140,17 +130,17 @@
    "side": "AWAY",
    "price": -250.0,
    "book": "Hard Rock",
-   "model": 0.6805,
+   "model": 0.6756,
    "market": 0.6667,
-   "edge": 0.0138,
-   "ev": -0.0473,
+   "edge": 0.0089,
+   "ev": -0.0541,
    "units": 0.0,
    "tier": 0,
    "top": false,
-   "soft": true,
+   "soft": false,
    "conf": false,
-   "hit": 0.7353,
-   "similar": 170
+   "hit": 0.7263,
+   "similar": 179
   },
   {
    "gid": "2026020511",
@@ -158,19 +148,59 @@
    "kind": "ML",
    "bet": "PHI moneyline",
    "side": "HOME",
-   "price": -190.0,
+   "price": -200.0,
    "book": "Hard Rock",
-   "model": 0.6466,
-   "market": 0.6301,
-   "edge": 0.0165,
-   "ev": -0.0131,
+   "model": 0.6523,
+   "market": 0.6386,
+   "edge": 0.0137,
+   "ev": -0.0216,
    "units": 0.0,
    "tier": 0,
    "top": false,
    "soft": false,
    "conf": false,
-   "hit": 0.7156,
-   "similar": 109
+   "hit": 0.7048,
+   "similar": 105
+  },
+  {
+   "gid": "2026020510",
+   "game": "NYR @ DET",
+   "kind": "PTS",
+   "bet": "Marco Kasper (DET)   Under 0.5   proj 0.4",
+   "side": "UNDER",
+   "price": -230.0,
+   "book": "Hard Rock",
+   "model": 0.6645,
+   "market": 0.6209,
+   "edge": 0.0436,
+   "ev": -0.0466,
+   "units": 0.0,
+   "tier": 0,
+   "top": false,
+   "soft": false,
+   "conf": false,
+   "hit": 0.6695,
+   "similar": 2082
+  },
+  {
+   "gid": "2026020512",
+   "game": "NYI @ CAR",
+   "kind": "PTS",
+   "bet": "Jordan Martinook (CAR)   Under 0.5   proj 0.4",
+   "side": "UNDER",
+   "price": -240.0,
+   "book": "Hard Rock",
+   "model": 0.657,
+   "market": 0.6188,
+   "edge": 0.0382,
+   "ev": -0.0692,
+   "units": 0.0,
+   "tier": 0,
+   "top": false,
+   "soft": false,
+   "conf": false,
+   "hit": 0.6582,
+   "similar": 2235
   },
   {
    "gid": "2026020511",
@@ -180,17 +210,37 @@
    "side": "UNDER",
    "price": -200.0,
    "book": "Hard Rock",
-   "model": 0.6634,
+   "model": 0.6601,
    "market": 0.625,
-   "edge": 0.0384,
-   "ev": -0.0049,
+   "edge": 0.0351,
+   "ev": -0.0098,
    "units": 0.0,
    "tier": 0,
    "top": false,
    "soft": false,
    "conf": false,
-   "hit": 0.6679,
-   "similar": 2105
+   "hit": 0.6597,
+   "similar": 2166
+  },
+  {
+   "gid": "2026020512",
+   "game": "NYI @ CAR",
+   "kind": "PTS",
+   "bet": "Jalen Chatfield (CAR)   Under 0.5   proj 0.3",
+   "side": "UNDER",
+   "price": -240.0,
+   "book": "Hard Rock",
+   "model": 0.6891,
+   "market": 0.66,
+   "edge": 0.0291,
+   "ev": -0.0238,
+   "units": 0.0,
+   "tier": 0,
+   "top": false,
+   "soft": false,
+   "conf": false,
+   "hit": 0.6882,
+   "similar": 1504
   },
   {
    "gid": "2026020513",
@@ -200,117 +250,57 @@
    "side": "UNDER",
    "price": -200.0,
    "book": "Hard Rock",
-   "model": 0.6509,
+   "model": 0.6534,
    "market": 0.625,
-   "edge": 0.0259,
-   "ev": -0.0236,
+   "edge": 0.0284,
+   "ev": -0.0199,
    "units": 0.0,
    "tier": 0,
    "top": false,
    "soft": false,
    "conf": false,
-   "hit": 0.6499,
-   "similar": 2388
+   "hit": 0.6533,
+   "similar": 2325
   },
   {
    "gid": "2026020511",
    "game": "CGY @ PHI",
-   "kind": "SOG",
-   "bet": "Joel Farabee (CGY)   Under 2.5   proj 1.8",
-   "side": "UNDER",
-   "price": -180.0,
-   "book": "Hard Rock",
-   "model": 0.6604,
-   "market": 0.6017,
-   "edge": 0.0587,
-   "ev": 0.0273,
-   "units": 0.0,
-   "tier": 0,
-   "top": false,
-   "soft": false,
-   "conf": false,
-   "hit": 0.6387,
-   "similar": 833
-  },
-  {
-   "gid": "2026020513",
-   "game": "LAK @ SJS",
    "kind": "PTS",
-   "bet": "Dmitry Orlov (SJS)   Under 0.5   proj 0.4",
+   "bet": "David Jiricek (PHI)   Under 0.5   proj 0.3",
    "side": "UNDER",
    "price": -210.0,
    "book": "Hard Rock",
-   "model": 0.6405,
+   "model": 0.6527,
    "market": 0.6334,
-   "edge": 0.0071,
-   "ev": -0.0546,
+   "edge": 0.0194,
+   "ev": -0.0365,
    "units": 0.0,
    "tier": 0,
    "top": false,
    "soft": false,
    "conf": false,
-   "hit": 0.638,
-   "similar": 2561
+   "hit": 0.6526,
+   "similar": 2340
   },
   {
-   "gid": "2026020513",
-   "game": "LAK @ SJS",
+   "gid": "2026020510",
+   "game": "NYR @ DET",
    "kind": "PTS",
-   "bet": "Collin Graf (SJS)   Under 0.5   proj 0.4",
+   "bet": "Michael Brandsegg-Nygard (DET)   Under 0.5   proj 0.4",
    "side": "UNDER",
-   "price": -230.0,
+   "price": -275.0,
    "book": "Hard Rock",
-   "model": 0.6509,
-   "market": 0.653,
-   "edge": -0.0021,
-   "ev": -0.0661,
+   "model": 0.6688,
+   "market": 0.6802,
+   "edge": -0.0114,
+   "ev": -0.088,
    "units": 0.0,
    "tier": 0,
    "top": false,
    "soft": false,
    "conf": false,
-   "hit": 0.6501,
-   "similar": 2389
-  },
-  {
-   "gid": "2026020512",
-   "game": "NYI @ CAR",
-   "kind": "PTS",
-   "bet": "Andrei Svechnikov (CAR)   Over 0.5   proj 1.1",
-   "side": "OVER",
-   "price": -240.0,
-   "book": "Hard Rock",
-   "model": 0.6515,
-   "market": 0.66,
-   "edge": -0.0085,
-   "ev": -0.077,
-   "units": 0.0,
-   "tier": 0,
-   "top": false,
-   "soft": false,
-   "conf": false,
-   "hit": 0.6631,
-   "similar": 745
-  },
-  {
-   "gid": "2026020512",
-   "game": "NYI @ CAR",
-   "kind": "PTS",
-   "bet": "Seth Jarvis (CAR)   Over 0.5   proj 1.1",
-   "side": "OVER",
-   "price": -240.0,
-   "book": "Hard Rock",
-   "model": 0.6423,
-   "market": 0.664,
-   "edge": -0.0217,
-   "ev": -0.09,
-   "units": 0.0,
-   "tier": 0,
-   "top": false,
-   "soft": false,
-   "conf": false,
-   "hit": 0.6528,
-   "similar": 913
+   "hit": 0.6727,
+   "similar": 1983
   },
   {
    "gid": "2026020511",
@@ -320,17 +310,17 @@
    "side": "UNDER",
    "price": -275.0,
    "book": "Hard Rock",
-   "model": 0.6616,
+   "model": 0.6603,
    "market": 0.6839,
-   "edge": -0.0222,
-   "ev": -0.0978,
+   "edge": -0.0236,
+   "ev": -0.0996,
    "units": 0.0,
    "tier": 0,
    "top": false,
    "soft": false,
    "conf": false,
-   "hit": 0.6637,
-   "similar": 2138
+   "hit": 0.6594,
+   "similar": 2164
   }
  ],
  "locked": [
@@ -345,6 +335,30 @@
    "kind": "SOG",
    "units": 2.0,
    "why": "given 5:52 AM, no longer a bet"
+  },
+  {
+   "bet": "William Carrier (CAR)   Under 0.5   proj 0.4  SOFT",
+   "kind": "PTS",
+   "units": 0.5,
+   "why": "given 9:14 AM, no longer a bet"
+  },
+  {
+   "bet": "Shayne Gostisbehere (CAR)   Over 1.5   proj 2.1  MODEL  SOFT",
+   "kind": "SOG",
+   "units": 0.5,
+   "why": "given 9:14 AM, no longer a bet"
+  },
+  {
+   "bet": "Viktor Arvidsson (DET)   Over 0.5   proj 0.7  SOFT",
+   "kind": "PTS",
+   "units": 0.5,
+   "why": "given 9:14 AM, no longer a bet"
+  },
+  {
+   "bet": "Sean Walker (CAR)   Over 1.5   proj 2.2  MODEL",
+   "kind": "SOG",
+   "units": 1.0,
+   "why": "given 9:14 AM, no longer a bet"
   }
  ]
 }
