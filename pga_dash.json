@@ -786,5 +786,419 @@
  ],
  "plays": [],
  "watch": [],
- "blend_win": []
+ "blend_win": [],
+ "after_r1": {
+  "generated_at": "2026-12-11T05:40:51",
+  "event": "PGA TOUR Q-School presented by Korn Ferry",
+  "model_version": "A-4ad5549c",
+  "weather": {
+   "applied": false,
+   "reason": "multi-course event"
+  },
+  "history": {
+   "events": [
+    {
+     "event": "PGA TOUR Q-School presented by Korn Ferry",
+     "start_date": "2026-12-10",
+     "settled": false,
+     "plays": 0,
+     "cashed": null,
+     "units": null
+    },
+    {
+     "event": "Hero World Challenge",
+     "start_date": "2026-12-03",
+     "settled": true,
+     "plays": 0,
+     "cashed": 0,
+     "units": null
+    },
+    {
+     "event": "The RSM Classic",
+     "start_date": "2026-11-19",
+     "settled": true,
+     "plays": 0,
+     "cashed": 0,
+     "units": null
+    },
+    {
+     "event": "World Wide Technology Championship",
+     "start_date": "2026-11-05",
+     "settled": true,
+     "plays": 0,
+     "cashed": 0,
+     "units": null
+    }
+   ],
+   "plays": 0,
+   "units": 0.0,
+   "roi": null
+  },
+  "leaderboard": [
+   {
+    "player_name": "Adrien Dumont De Chassart",
+    "r1_score": 64.0,
+    "p_win": 0.1058,
+    "p_top10": 0.4997,
+    "p_top20": 0.6951,
+    "p_make_cut": 0.9909
+   },
+   {
+    "player_name": "John Pak",
+    "r1_score": 64.0,
+    "p_win": 0.0575,
+    "p_top10": 0.3823,
+    "p_top20": 0.5795,
+    "p_make_cut": 0.9844
+   },
+   {
+    "player_name": "Travis Trace",
+    "r1_score": 64.0,
+    "p_win": 0.052,
+    "p_top10": 0.3476,
+    "p_top20": 0.5457,
+    "p_make_cut": 0.9787
+   },
+   {
+    "player_name": "Noah Goodwin",
+    "r1_score": 65.0,
+    "p_win": 0.0495,
+    "p_top10": 0.3602,
+    "p_top20": 0.5636,
+    "p_make_cut": 0.9757
+   },
+   {
+    "player_name": "Luke Potter",
+    "r1_score": 65.0,
+    "p_win": 0.0411,
+    "p_top10": 0.3085,
+    "p_top20": 0.5035,
+    "p_make_cut": 0.9704
+   },
+   {
+    "player_name": "Charlie Crockett",
+    "r1_score": 65.0,
+    "p_win": 0.0379,
+    "p_top10": 0.2783,
+    "p_top20": 0.4532,
+    "p_make_cut": 0.9635
+   },
+   {
+    "player_name": "Chan Kim",
+    "r1_score": 66.0,
+    "p_win": 0.0402,
+    "p_top10": 0.2974,
+    "p_top20": 0.4826,
+    "p_make_cut": 0.9321
+   },
+   {
+    "player_name": "Chris Korte",
+    "r1_score": 66.0,
+    "p_win": 0.0312,
+    "p_top10": 0.2498,
+    "p_top20": 0.4263,
+    "p_make_cut": 0.9335
+   },
+   {
+    "player_name": "Kensei Hirata",
+    "r1_score": 66.0,
+    "p_win": 0.0229,
+    "p_top10": 0.2377,
+    "p_top20": 0.4097,
+    "p_make_cut": 0.9151
+   },
+   {
+    "player_name": "Peter Malnati",
+    "r1_score": 66.0,
+    "p_win": 0.0194,
+    "p_top10": 0.196,
+    "p_top20": 0.3493,
+    "p_make_cut": 0.8968
+   },
+   {
+    "player_name": "Pontus Nyholm",
+    "r1_score": 66.0,
+    "p_win": 0.0169,
+    "p_top10": 0.1824,
+    "p_top20": 0.3338,
+    "p_make_cut": 0.9068
+   },
+   {
+    "player_name": "Dylan Wu",
+    "r1_score": 66.0,
+    "p_win": 0.0163,
+    "p_top10": 0.2146,
+    "p_top20": 0.4023,
+    "p_make_cut": 0.9461
+   },
+   {
+    "player_name": "Logan McAllister",
+    "r1_score": 66.0,
+    "p_win": 0.0105,
+    "p_top10": 0.1569,
+    "p_top20": 0.3114,
+    "p_make_cut": 0.9044
+   },
+   {
+    "player_name": "Max McGreevy",
+    "r1_score": 67.0,
+    "p_win": 0.0364,
+    "p_top10": 0.306,
+    "p_top20": 0.4968,
+    "p_make_cut": 0.9197
+   },
+   {
+    "player_name": "Matthieu Pavon",
+    "r1_score": 67.0,
+    "p_win": 0.0293,
+    "p_top10": 0.2626,
+    "p_top20": 0.4328,
+    "p_make_cut": 0.8954
+   },
+   {
+    "player_name": "Sanghun Shin",
+    "r1_score": 67.0,
+    "p_win": 0.0271,
+    "p_top10": 0.2269,
+    "p_top20": 0.3834,
+    "p_make_cut": 0.8795
+   },
+   {
+    "player_name": "William Sides",
+    "r1_score": 67.0,
+    "p_win": 0.0259,
+    "p_top10": 0.2601,
+    "p_top20": 0.4469,
+    "p_make_cut": 0.9013
+   },
+   {
+    "player_name": "Justin Biwer",
+    "r1_score": 67.0,
+    "p_win": 0.0253,
+    "p_top10": 0.2256,
+    "p_top20": 0.3742,
+    "p_make_cut": 0.8621
+   },
+   {
+    "player_name": "Thomas Rosenmueller",
+    "r1_score": 67.0,
+    "p_win": 0.0221,
+    "p_top10": 0.2237,
+    "p_top20": 0.4017,
+    "p_make_cut": 0.8886
+   },
+   {
+    "player_name": "Ian Simon",
+    "r1_score": 67.0,
+    "p_win": 0.0176,
+    "p_top10": 0.185,
+    "p_top20": 0.3461,
+    "p_make_cut": 0.897
+   },
+   {
+    "player_name": "Cole Hammer",
+    "r1_score": 67.0,
+    "p_win": 0.0167,
+    "p_top10": 0.2045,
+    "p_top20": 0.3754,
+    "p_make_cut": 0.8774
+   },
+   {
+    "player_name": "Justin Lower",
+    "r1_score": 67.0,
+    "p_win": 0.0122,
+    "p_top10": 0.181,
+    "p_top20": 0.3427,
+    "p_make_cut": 0.874
+   },
+   {
+    "player_name": "Davis Riley",
+    "r1_score": 67.0,
+    "p_win": 0.0097,
+    "p_top10": 0.1399,
+    "p_top20": 0.2697,
+    "p_make_cut": 0.824
+   },
+   {
+    "player_name": "Ben Martin",
+    "r1_score": 67.0,
+    "p_win": 0.0088,
+    "p_top10": 0.1474,
+    "p_top20": 0.3036,
+    "p_make_cut": 0.8646
+   },
+   {
+    "player_name": "Patton Kizzire",
+    "r1_score": 67.0,
+    "p_win": 0.008,
+    "p_top10": 0.1368,
+    "p_top20": 0.2773,
+    "p_make_cut": 0.8422
+   },
+   {
+    "player_name": "Taylor Montgomery",
+    "r1_score": 67.0,
+    "p_win": 0.008,
+    "p_top10": 0.1402,
+    "p_top20": 0.2848,
+    "p_make_cut": 0.8428
+   },
+   {
+    "player_name": "Bryan Lee",
+    "r1_score": 67.0,
+    "p_win": 0.0076,
+    "p_top10": 0.1108,
+    "p_top20": 0.2211,
+    "p_make_cut": 0.8086
+   },
+   {
+    "player_name": "Adam Svensson",
+    "r1_score": 67.0,
+    "p_win": 0.0073,
+    "p_top10": 0.134,
+    "p_top20": 0.2713,
+    "p_make_cut": 0.8413
+   },
+   {
+    "player_name": "Jackson Van Paris",
+    "r1_score": 67.0,
+    "p_win": 0.007,
+    "p_top10": 0.1398,
+    "p_top20": 0.2796,
+    "p_make_cut": 0.8494
+   },
+   {
+    "player_name": "Brendon Jelley",
+    "r1_score": 67.0,
+    "p_win": 0.0069,
+    "p_top10": 0.1187,
+    "p_top20": 0.2563,
+    "p_make_cut": 0.8433
+   },
+   {
+    "player_name": "Carson Bacha",
+    "r1_score": 67.0,
+    "p_win": 0.0027,
+    "p_top10": 0.0747,
+    "p_top20": 0.167,
+    "p_make_cut": 0.7775
+   },
+   {
+    "player_name": "Rico Hoey",
+    "r1_score": 68.0,
+    "p_win": 0.022,
+    "p_top10": 0.2521,
+    "p_top20": 0.4346,
+    "p_make_cut": 0.8594
+   },
+   {
+    "player_name": "Nick Gabrelcik",
+    "r1_score": 68.0,
+    "p_win": 0.0168,
+    "p_top10": 0.2015,
+    "p_top20": 0.3767,
+    "p_make_cut": 0.8263
+   },
+   {
+    "player_name": "Caleb VanArragon",
+    "r1_score": 68.0,
+    "p_win": 0.0129,
+    "p_top10": 0.1805,
+    "p_top20": 0.3438,
+    "p_make_cut": 0.8184
+   },
+   {
+    "player_name": "John VanDerLaan",
+    "r1_score": 68.0,
+    "p_win": 0.009,
+    "p_top10": 0.1598,
+    "p_top20": 0.3089,
+    "p_make_cut": 0.8014
+   },
+   {
+    "player_name": "Thomas Ponder",
+    "r1_score": 68.0,
+    "p_win": 0.009,
+    "p_top10": 0.1246,
+    "p_top20": 0.2346,
+    "p_make_cut": 0.747
+   },
+   {
+    "player_name": "Tim Widing",
+    "r1_score": 68.0,
+    "p_win": 0.0068,
+    "p_top10": 0.0959,
+    "p_top20": 0.207,
+    "p_make_cut": 0.7374
+   },
+   {
+    "player_name": "Trent Phillips",
+    "r1_score": 68.0,
+    "p_win": 0.0053,
+    "p_top10": 0.1189,
+    "p_top20": 0.2424,
+    "p_make_cut": 0.7804
+   },
+   {
+    "player_name": "Joey Vrzich",
+    "r1_score": 68.0,
+    "p_win": 0.0043,
+    "p_top10": 0.0683,
+    "p_top20": 0.1541,
+    "p_make_cut": 0.6845
+   },
+   {
+    "player_name": "Patrick Sheehan",
+    "r1_score": 68.0,
+    "p_win": 0.0042,
+    "p_top10": 0.0746,
+    "p_top20": 0.1661,
+    "p_make_cut": 0.7015
+   }
+  ],
+  "bet_at": "Hard Rock",
+  "price_label": "US median",
+  "plays": [],
+  "history_v1": {
+   "events": [
+    {
+     "event": "PGA TOUR Q-School presented by Korn Ferry",
+     "start_date": "2026-12-10",
+     "settled": false,
+     "plays": 0,
+     "cashed": null,
+     "units": null
+    },
+    {
+     "event": "Hero World Challenge",
+     "start_date": "2026-12-03",
+     "settled": true,
+     "plays": 1,
+     "cashed": 0,
+     "units": -1.0
+    },
+    {
+     "event": "The RSM Classic",
+     "start_date": "2026-11-19",
+     "settled": true,
+     "plays": 2,
+     "cashed": 0,
+     "units": -2.0
+    },
+    {
+     "event": "World Wide Technology Championship",
+     "start_date": "2026-11-05",
+     "settled": true,
+     "plays": 7,
+     "cashed": 0,
+     "units": -7.0
+    }
+   ],
+   "plays": 10,
+   "units": -10.0,
+   "roi": -1.0
+  },
+  "note": "Recommended picks = the model's best value against live prices (rule v1, one per player, five at most). A forward test: there is no backtest of after-round-1 betting.",
+  "tracked": []
+ }
 }
