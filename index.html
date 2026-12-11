@@ -39,7 +39,9 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); }
 <script>
 // ---------- standalone runtime: loads the three model feeds and merges them (same rules as merge_dash.py) ----------
 (() => {
-  const FEEDS = ['cfb_dash.json', 'nfl_dash.json', 'nhl_dash.json'];
+  // NHL: the Excel workbook's feed (nhl_dash.json) until the switch; Python's (nhl_dash_py.json, GitHub) with ?nhl=python
+  const NHL_PY = new URLSearchParams(location.search).get('nhl') === 'python';
+  const FEEDS = ['cfb_dash.json', 'nfl_dash.json', NHL_PY ? 'nhl_dash_py.json' : 'nhl_dash.json'];
   const sets = {}, calcs = {}, listeners = [];
   // grades worked out on the page from final scores (see the scoreboard's autoGrade); a model grade in the feed always wins
   const scoreGrades = {}; const gradeKey = (r) => r.id + '|' + r.date + '|' + r.selection;
@@ -75,7 +77,7 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); }
   };
   const load = async () => {
     const get = (f) => fetch(f + '?t=' + Date.now(), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    const [results, pga, dpw, avail, cfbBets, cfbScore, cfbTeams, cfbWx] = await Promise.all([Promise.all(FEEDS.map(get)), get('pga_dash.json'), get('dpw_dash.json'), get('cfb_avail.json'), get('cfb_bets.json'), get('cfb_scorecards.json'), get('cfb_teams.json'), get('cfb_weather.json')]);
+    const [results, pga, dpw, avail, cfbBets, cfbScore, cfbTeams, cfbWx, nhlPy] = await Promise.all([Promise.all(FEEDS.map(get)), get('pga_dash.json'), get('dpw_dash.json'), get('cfb_avail.json'), get('cfb_bets.json'), get('cfb_scorecards.json'), get('cfb_teams.json'), get('cfb_weather.json'), NHL_PY ? Promise.resolve(null) : get('nhl_dash_py.json')]);
     loaded = Object.fromEntries(FEEDS.map((f, i) => [f, !!results[i]]));
     loaded['pga_dash.json'] = !!pga; sets.pga = pga ? [pga] : []; sets.dpw = dpw ? [dpw] : [];   // golf_engine feed, kept apart from the three betting models
     window.bmTeams = cfbTeams && typeof cfbTeams === 'object' ? cfbTeams : {};   // CFB team color badges (cfb_py team_badges.py)
@@ -83,7 +85,7 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); }
     sets.scorecards = cfbScore ? [cfbScore] : [];   // CFB scorecards (cfb_py scorecards.py)
     sets.avail = avail && Array.isArray(avail.games) ? avail.games : []; sets.avail_meta = avail ? [{ generated_at: avail.generated_at || '' }] : [];   // CFB players out (cfb_py availability.py)
     if (results.every((r) => !r)) { status = 'error'; message = 'None of the model feeds could be loaded.'; }
-    else { merge(results); pyBets(cfbBets); status = 'ok'; Object.keys(calcs).forEach((k) => { calcs[k].value = undefined; }); }
+    else { merge(results); pyBets(cfbBets); if (!sets.game_log.length && nhlPy && Array.isArray(nhlPy.game_log)) sets.game_log = nhlPy.game_log; status = 'ok'; Object.keys(calcs).forEach((k) => { calcs[k].value = undefined; }); }
     fire();
   };
   const fire = () => listeners.forEach((fn) => { try { fn(); } catch (e) { console.error(e); } });
