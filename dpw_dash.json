@@ -103,10 +103,10 @@
    {
     "event": "AfrAsia Bank Mauritius Open",
     "start_date": "2026-12-10",
-    "settled": false,
+    "settled": true,
     "plays": 5,
-    "cashed": null,
-    "units": null
+    "cashed": 0,
+    "units": -5.0
    },
    {
     "event": "Nedbank Golf Challenge in honour of Gary Player",
@@ -125,9 +125,9 @@
     "units": null
    }
   ],
-  "plays": 0,
-  "units": 0.0,
-  "roi": null
+  "plays": 5,
+  "units": -5.0,
+  "roi": -1.0
  },
  "favourites": [
   {
@@ -184,10 +184,10 @@
    {
     "event": "AfrAsia Bank Mauritius Open",
     "start_date": "2026-12-10",
-    "settled": false,
+    "settled": true,
     "plays": 3,
-    "cashed": null,
-    "units": null
+    "cashed": 2,
+    "units": -0.23
    },
    {
     "event": "Nedbank Golf Challenge in honour of Gary Player",
@@ -206,18 +206,18 @@
     "units": null
    }
   ],
-  "plays": 0,
-  "units": 0.0,
-  "roi": null
+  "plays": 3,
+  "units": -0.23,
+  "roi": -0.0759
  },
  "history_consensus": {
   "events": [
    {
     "event": "AfrAsia Bank Mauritius Open",
     "start_date": "2026-12-10",
-    "settled": false,
+    "settled": true,
     "plays": 0,
-    "cashed": null,
+    "cashed": 0,
     "units": null
    },
    {
@@ -246,9 +246,9 @@
    {
     "event": "AfrAsia Bank Mauritius Open",
     "start_date": "2026-12-10",
-    "settled": false,
+    "settled": true,
     "plays": 0,
-    "cashed": null,
+    "cashed": 0,
     "units": null
    },
    {
@@ -278,10 +278,10 @@
    {
     "event": "AfrAsia Bank Mauritius Open",
     "start_date": "2026-12-10",
-    "settled": false,
+    "settled": true,
     "plays": 13,
-    "cashed": null,
-    "units": null
+    "cashed": 1,
+    "units": -1.0
    },
    {
     "event": "Nedbank Golf Challenge in honour of Gary Player",
@@ -300,9 +300,9 @@
     "units": -11.0
    }
   ],
-  "plays": 16,
-  "units": -16.0,
-  "roi": -1.0
+  "plays": 29,
+  "units": -17.0,
+  "roi": -0.5862
  },
  "tracked_v1": 13,
  "disclaimer": "Recommended picks are our model's best value against the card price (EV > 10%, 25/1 or shorter, 3+ books, model no more than 2x the market, one per player, five at most). That rule returned +1.5% in 2022-24 and -3.8% in 2025-26 in testing: no proven edge, keep stakes small. Favourites are make-cut picks Data Golf rates 70%+ with value at the card price; they won often and returned +17% on 60 picks in 2020-24, then -15% on 34 in 2025-26: not a proven edge. Flags are make-cut / miss-cut plays where Data Golf's probability beats the card price by more than 5%. Testing does not support betting it: at the US-median price it returned +14% on 72 bets in 2022-24 and -35% on 19 bets in 2025-26. Treat flags as tracked picks.",
@@ -311,10 +311,10 @@
    {
     "event": "AfrAsia Bank Mauritius Open",
     "start_date": "2026-12-10",
-    "settled": false,
+    "settled": true,
     "plays": 8,
-    "cashed": null,
-    "units": null
+    "cashed": 2,
+    "units": -5.23
    },
    {
     "event": "Nedbank Golf Challenge in honour of Gary Player",
@@ -333,9 +333,9 @@
     "units": null
    }
   ],
-  "plays": 0,
-  "units": 0.0,
-  "roi": null
+  "plays": 8,
+  "units": -5.23,
+  "roi": -0.6535
  },
  "weather": {
   "applied": false,

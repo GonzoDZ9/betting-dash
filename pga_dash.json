@@ -17,9 +17,9 @@
    {
     "event": "PGA TOUR Q-School presented by Korn Ferry",
     "start_date": "2026-12-10",
-    "settled": false,
+    "settled": true,
     "plays": 0,
-    "cashed": null,
+    "cashed": 0,
     "units": null
    },
    {
@@ -65,9 +65,9 @@
    {
     "event": "PGA TOUR Q-School presented by Korn Ferry",
     "start_date": "2026-12-10",
-    "settled": false,
+    "settled": true,
     "plays": 0,
-    "cashed": null,
+    "cashed": 0,
     "units": null
    },
    {
@@ -112,9 +112,9 @@
    {
     "event": "PGA TOUR Q-School presented by Korn Ferry",
     "start_date": "2026-12-10",
-    "settled": false,
+    "settled": true,
     "plays": 0,
-    "cashed": null,
+    "cashed": 0,
     "units": null
    },
    {
@@ -159,9 +159,9 @@
    {
     "event": "PGA TOUR Q-School presented by Korn Ferry",
     "start_date": "2026-12-10",
-    "settled": false,
+    "settled": true,
     "plays": 0,
-    "cashed": null,
+    "cashed": 0,
     "units": null
    },
    {
@@ -207,9 +207,9 @@
    {
     "event": "PGA TOUR Q-School presented by Korn Ferry",
     "start_date": "2026-12-10",
-    "settled": false,
+    "settled": true,
     "plays": 0,
-    "cashed": null,
+    "cashed": 0,
     "units": null
    },
    {
@@ -256,9 +256,9 @@
    {
     "event": "PGA TOUR Q-School presented by Korn Ferry",
     "start_date": "2026-12-10",
-    "settled": false,
+    "settled": true,
     "plays": 0,
-    "cashed": null,
+    "cashed": 0,
     "units": null
    },
    {
@@ -800,9 +800,9 @@
     {
      "event": "PGA TOUR Q-School presented by Korn Ferry",
      "start_date": "2026-12-10",
-     "settled": false,
+     "settled": true,
      "plays": 0,
-     "cashed": null,
+     "cashed": 0,
      "units": null
     },
     {
@@ -1164,9 +1164,9 @@
     {
      "event": "PGA TOUR Q-School presented by Korn Ferry",
      "start_date": "2026-12-10",
-     "settled": false,
+     "settled": true,
      "plays": 0,
-     "cashed": null,
+     "cashed": 0,
      "units": null
     },
     {
