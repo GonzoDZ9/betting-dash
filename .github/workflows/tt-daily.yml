@@ -40,12 +40,15 @@ jobs:
       - name: Build tt_dash.json
         if: steps.fresh.outputs.skip != 'true'
         run: python tt/tt_engine.py
+      - name: Small copy for the Model Lab
+        if: steps.fresh.outputs.skip != 'true'
+        run: python tt/lab_live.py
       - name: Publish
         if: steps.fresh.outputs.skip != 'true'
         run: |
           git config user.name "tt-engine"
           git config user.email "actions@users.noreply.github.com"
-          git add tt_dash.json tt/players.json tt/track.json
+          git add tt_dash.json tt/players.json tt/track.json lab/tt_live.json lab/tt_live_*.json
           git add tt/log 2>/dev/null || true
           git add tt/graded 2>/dev/null || true
           git commit -m "table tennis feed $(date -u +%Y-%m-%d)" || exit 0
