@@ -1,8 +1,8 @@
 {
- "built": "2026-12-15 16:26:48",
+ "built": "2026-12-15 16:41:01",
  "kind": "morning",
  "date": "2026-12-15",
- "summary": "3 bets (2.0 units), 1 top pick, 11 games (11 rated), 2 prop bets, 3 on soft Hard Rock lines, 56 tracked. 69 new entries in Bets_Ledger.",
+ "summary": "3 bets (2.0 units), 1 top pick, 11 games (11 rated), 2 prop bets, 3 on soft Hard Rock lines, 56 tracked. 0 new entries in Bets_Ledger.",
  "sources": {
   "lines": "python 162551_morning",
   "weights": "Python's own fits (data/ledger)",
