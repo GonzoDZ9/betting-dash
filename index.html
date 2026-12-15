@@ -321,6 +321,7 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); }
     }
     sets.picks = picks; sets.cards = cards; sets.card_info = info; sets.parlays = parlays; applyGrades(); sets.leans = leans; sets.explain = explain;
     const nhl = feeds.find((d) => d && d.sport === 'NHL'); sets.game_log = (nhl && nhl.game_log) || [];   // NHL model record (NHL_19 V1.5)
+    sets.fav_games = (nhl && nhl.fav_games) || [];   // NHL favored-vs-underdog splits (Python feed)
   };
   // Python bet ledger (cfb_py bets.py -> cfb_bets.json): its rows replace the CFB workbook's rows of the same period, and its
   // open bets are the College Football card. The workbook's earlier weeks are untouched.
@@ -4261,6 +4262,123 @@ window.bmShowTab(['cfb', 'nfl', 'nhl', 'scores', 'pga', 'tt', 'calc'].includes(n
 })();
 </script>
 <script>
+// ---------- NHL tab: each team's goal differential when the betting line favored it vs when it was the underdog. Rows come from
+// the Python model's feed ("fav_games": every finished game with a saved closing moneyline). Favored = the closing no-vig line
+// gave the team more than 50%. Final scores, so overtime and shootout goals count. ----------
+(() => {
+  const sec = document.getElementById('nhl'); if (!sec || !window.dash) return;
+  const F = window.bmF || {};
+  const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+  const state = { venue: 'all', range: 'season', sort: 'gap', dir: -1, open: null };
+  const sg = (x, d = 2) => (x === null ? '—' : (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(d));
+  const pc = (x) => (x === null ? '—' : Math.round(100 * x) + '%');
+  const pts = (x) => (x === null ? '—' : (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(100 * x).toFixed(1));
+  const seg = (opts, cur, set) => {
+    const s = el('div', 'seg'); s.style.marginRight = 'var(--cds-gap-sm)'; s.style.marginBottom = 'var(--cds-gap-sm)';
+    for (const [k, t] of opts) { const b = el('button', null, t); b.type = 'button'; b.setAttribute('aria-pressed', String(k === cur)); b.addEventListener('click', () => { set(k); draw(); }); s.appendChild(b); }
+    return s;
+  };
+  // one team's side of one game
+  const sides = (g) => {
+    const hd = g.fh - g.fa;
+    return [{ team: g.h, opp: g.a, home: true, p: g.p, diff: hd, g }, { team: g.a, opp: g.h, home: false, p: 1 - g.p, diff: -hd, g }];
+  };
+  const blank = () => ({ n: 0, w: 0, l: 0, diff: 0, gf: 0, ga: 0, exp: 0, cov: 0 });
+  const add = (a, s, fav) => {
+    a.n++; a.diff += s.diff; a.exp += s.p; if (s.diff > 0) a.w++; else a.l++;
+    a.gf += s.home ? s.g.fh : s.g.fa; a.ga += s.home ? s.g.fa : s.g.fh;
+    if (fav ? s.diff >= 2 : s.diff >= -1) a.cov++;          // favorite covers -1.5, underdog covers +1.5
+  };
+  const fin = (a) => ({ ...a, avg: a.n ? a.diff / a.n : null, wp: a.n ? a.w / a.n : null, ex: a.n ? a.exp / a.n : null,
+    vs: a.n ? a.w / a.n - a.exp / a.n : null, cp: a.n ? a.cov / a.n : null });
+  const draw = () => {
+    if (!sec.dataset.built) return;
+    const G = ((dash.data('fav_games') || {}).data || []);
+    let card = sec.querySelector('.nhl-favdog');
+    if (!G.length) { if (card) card.remove(); return; }
+    if (!card) {
+      card = el('div', 'card nhl-favdog'); card.style.marginTop = 'var(--cds-gap-md)';
+      const after = sec.querySelector('.nhl-record') || sec.querySelector('.nhl-allgames');
+      if (after) after.after(card); else sec.appendChild(card);
+    }
+    card.replaceChildren();
+    const cut = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
+    const games = state.range === 'l30' ? G.filter((g) => String(g.d) >= cut) : G;
+    const teams = {}, lg = { f: blank(), d: blank() };
+    for (const g of games) for (const s of sides(g)) {
+      if (state.venue === 'home' && !s.home) continue;
+      if (state.venue === 'away' && s.home) continue;
+      const fav = s.p > 0.5, t = teams[s.team] || (teams[s.team] = { team: s.team, f: blank(), d: blank(), list: [] });
+      add(fav ? t.f : t.d, s, fav); add(fav ? lg.f : lg.d, s, fav); t.list.push({ ...s, fav });
+    }
+    const MIN = 3;   // the gap needs a few games in both roles
+    const rows = Object.values(teams).map((t) => { const f = fin(t.f), d = fin(t.d); return { ...t, F: f, D: d, gap: f.n >= MIN && d.n >= MIN ? f.avg - d.avg : null }; });
+    const key = { team: (r) => r.team, fn: (r) => r.F.n, fd: (r) => r.F.avg, fv: (r) => r.F.vs, dn: (r) => r.D.n, dd: (r) => r.D.avg, dv: (r) => r.D.vs, gap: (r) => r.gap }[state.sort];
+    rows.sort((x, y) => {
+      const a = key(x), b = key(y);
+      if (a === null && b === null) return x.team.localeCompare(y.team);
+      if (a === null) return 1; if (b === null) return -1;
+      return (typeof a === 'string' ? a.localeCompare(b) : a - b) * state.dir || x.team.localeCompare(y.team);
+    });
+    const h3 = el('h3', null, 'Favored vs underdog '); h3.appendChild(el('small', null, `goal differential by role · ${games.length} games`)); card.appendChild(h3);
+    card.appendChild(el('p', 'note', 'How each team does when the betting line favors it versus when it is the underdog. Favored = the closing no-vig moneyline gave the team more than 50%. Diff/gm = average goal differential from final scores (overtime and shootout goals count). Gap = favorite minus underdog, shown once a team has 3+ games each way. Tap a team for its record, how it did against the line and its games.'));
+    const ctl = el('div'); ctl.style.margin = 'var(--cds-gap-sm) 0';
+    ctl.appendChild(seg([['all', 'All games'], ['home', 'Home'], ['away', 'Away']], state.venue, (k) => { state.venue = k; }));
+    ctl.appendChild(seg([['season', 'Season'], ['l30', 'Last 30 days']], state.range, (k) => { state.range = k; }));
+    card.appendChild(ctl);
+    const LF = fin(lg.f), LD = fin(lg.d);
+    const tiles = el('div', 'tiles');
+    const tile = (k, v, s) => { const t = el('div', 'tile'); t.append(el('div', 'k', k), el('div', 'v', v), el('div', 's', s)); return t; };
+    tiles.append(
+      tile('Favorites, goal diff', sg(LF.avg), LF.n ? `per game · ${LF.w}–${LF.l}` : ''),
+      tile('Favorites win %', pc(LF.wp), LF.n ? `line implied ${pc(LF.ex)} (${pts(LF.vs)} pts)` : ''),
+      tile('Favorites cover −1.5', pc(LF.cp), LF.n ? `${LF.cov} of ${LF.n}` : ''),
+      tile('Underdogs cover +1.5', pc(LD.cp), LD.n ? `${LD.cov} of ${LD.n}` : ''));
+    card.appendChild(tiles);
+    const wrap = el('div', 'scroll'), t = el('table'); t.style.width = '100%';
+    const th = (k, txt, cls) => {
+      const c = el('th', cls, txt + (state.sort === k ? (state.dir < 0 ? ' ▾' : ' ▴') : ''));
+      c.style.cursor = 'pointer'; c.title = 'Sort';
+      c.addEventListener('click', () => { if (state.sort === k) state.dir = -state.dir; else { state.sort = k; state.dir = k === 'team' ? 1 : -1; } draw(); });
+      return c;
+    };
+    const thead = el('thead'), r1 = el('tr'), r2 = el('tr');
+    const grp = (txt, span) => { const c = el('th', null, txt); c.colSpan = span; c.style.textAlign = 'center'; return c; };
+    r1.append(el('th'), grp('Favorite', 2), grp('Underdog', 2), el('th'));
+    r2.append(th('team', 'Team'), th('fn', 'GP', 'num'), th('fd', 'Diff/gm', 'num'), th('dn', 'GP', 'num'), th('dd', 'Diff/gm', 'num'), th('gap', 'Gap', 'num'));
+    thead.append(r1, r2); t.appendChild(thead);
+    const tb = el('tbody'); t.appendChild(tb); wrap.appendChild(t); card.appendChild(wrap);
+    const signCell = (x, d, fmt) => { const c = el('td', 'num', fmt ? fmt(x) : sg(x, d)); if (x !== null && Math.abs(x) >= (fmt ? 0.0005 : 0.005)) c.style.color = x > 0 ? 'var(--color-ok)' : 'var(--color-bad)'; return c; };
+    const line = (lab, A, fav) => A.n ? `${lab}: ${A.w}–${A.l}, won ${pc(A.wp)} vs ${pc(A.ex)} implied (${pts(A.vs)} pts) · ${(A.gf / A.n).toFixed(2)} goals for, ${(A.ga / A.n).toFixed(2)} against · covers ${fav ? '−1.5' : '+1.5'} ${pc(A.cp)} (${A.cov} of ${A.n})` : `${lab}: no games`;
+    for (const r of rows) {
+      const tr = el('tr'); tr.style.cursor = 'pointer';
+      const nm = el('td'); nm.appendChild(el('strong', null, r.team)); nm.append(state.open === r.team ? ' ▾' : ' ▸');
+      tr.append(nm, el('td', 'num', String(r.F.n)), signCell(r.F.avg, 2), el('td', 'num', String(r.D.n)), signCell(r.D.avg, 2), signCell(r.gap, 2));
+      tr.addEventListener('click', () => { state.open = state.open === r.team ? null : r.team; draw(); });
+      tb.appendChild(tr);
+      if (state.open !== r.team) continue;
+      const dr = el('tr'), td = el('td'); td.colSpan = 6; td.style.whiteSpace = 'normal'; td.style.maxWidth = '0';
+      td.appendChild(el('p', 'note', line('As favorite', r.F, true)));
+      td.appendChild(el('p', 'note', line('As underdog', r.D, false)));
+      const it = el('table'); it.innerHTML = '<thead><tr><th>Date</th><th>Opp</th><th>Role</th><th class="num">Line</th><th>Score</th></tr></thead>';
+      it.style.width = '100%';
+      const ib = el('tbody'); it.appendChild(ib);
+      for (const x of r.list.slice().sort((a, b) => String(b.g.d).localeCompare(String(a.g.d)) || String(b.g.gid).localeCompare(String(a.g.gid)))) {
+        const tr2 = el('tr'), g = x.g, us = x.home ? g.fh : g.fa, them = x.home ? g.fa : g.fh, ot = g.end && g.end !== 'REG' ? ' ' + g.end : '';
+        const role = el('td'); role.appendChild(el('span', 'chip' + (x.fav ? ' good' : ' bad'), x.fav ? 'Fav' : 'Dog'));
+        const sc = el('td', null, `${us > them ? 'W' : 'L'} ${us}–${them}${ot}`); sc.style.color = us > them ? 'var(--color-ok)' : 'var(--color-bad)';
+        tr2.append(el('td', null, F.fD ? F.fD(g.d) : g.d), el('td', null, (x.home ? 'vs ' : '@ ') + x.opp), role, el('td', 'num', pc(x.p)), sc);
+        ib.appendChild(tr2);
+      }
+      td.appendChild(it); dr.appendChild(td); tb.appendChild(dr);
+    }
+  };
+  dash.onData(draw);
+  const tab = document.querySelector('.bm .tabs button[data-tab="nhl"]'); if (tab) tab.addEventListener('click', () => setTimeout(draw, 0));
+  setTimeout(draw, 0);
+})();
+</script>
+<script>
 // ---------- NHL tab: the bet card PDF built on GitHub (nhl_card.pdf + nhl_card.json, pushed by the NHL-Model repo) ----------
 (() => {
   const sec = document.getElementById('nhl'); if (!sec) return;
@@ -5696,7 +5814,7 @@ const reorder = (sp) => {
 const ov = document.getElementById('overview');
 if (ov) { const t = ov.querySelector(':scope > #today-card'), g = ov.querySelector(':scope > .grid'); if (t && g) g.before(t); }
 const LINKS = { cfb: [['Current card', '.picks-h2'], ['Parlays', '.sp-parlay-card'], ['Track record', '.rec-h2'], ['Leans', '.sp-lean-card'], ['Every game', '.sp-history']],
-  nhl: [['Current card', '.picks-h2'], ['All games', '.nhl-allgames'], ['Track record', '.rec-h2'], ['Line record', '.nhl-record'], ['Parlays', '.sp-parlay-card'], ['Leans', '.sp-lean-card'], ['Every game', '.sp-history']],
+  nhl: [['Current card', '.picks-h2'], ['All games', '.nhl-allgames'], ['Track record', '.rec-h2'], ['Line record', '.nhl-record'], ['Favored vs underdog', '.nhl-favdog'], ['Parlays', '.sp-parlay-card'], ['Leans', '.sp-lean-card'], ['Every game', '.sp-history']],
   overview: [['Today’s picks', '#today-card'], ['Units chart', '.grid'], ['By model', '#model-cards'], ['Record table', '#ov-table-card'], ['On the cards now', '#cards-now-card']] };
 LINKS.nfl = [['Betting sheet', '.sheet-card'], ['Live card', '.picks-h2 ~ .card:not(.sheet-card)'], ['Track record', '.rec-h2'], ['Leans', '.sp-lean-card'], ['Every game', '.sp-history']];
 const links = (sp) => {
