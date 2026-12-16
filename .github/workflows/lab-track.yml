@@ -1,0 +1,42 @@
+name: Model Lab tracker
+# Logs every pick the Model Lab shows under the saved setup, grades finished games, and writes
+# lab/track.json for the dashboard. Opens the dashboard page itself in a headless browser, so the
+# picks are exactly the Lab's. Uses only free public score pages: no Odds API credits.
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  push:
+    branches: [main]
+    paths: ['lab/setups/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: lab-track
+  cancel-in-progress: false
+jobs:
+  track:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TZ: America/New_York
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Browser
+        run: |
+          pip install -q playwright
+          if [ -x /usr/bin/google-chrome ]; then echo "LAB_CHROME=/usr/bin/google-chrome" >> "$GITHUB_ENV"; else playwright install --with-deps chromium; fi
+      - name: Log and grade Lab picks
+        run: python tools/lab_track.py
+      - name: Publish
+        run: |
+          git config user.name "lab-tracker"
+          git config user.email "actions@users.noreply.github.com"
+          git add lab/picks.json lab/track.json
+          git add -A lab/setups
+          git add lab/lab_config.json 2>/dev/null || true
+          git commit -q -m "lab tracker $(date +'%Y-%m-%d %H:%M')" || exit 0
+          for i in 1 2 3 4; do git pull -q --rebase && git push -q && break; sleep 7; done
