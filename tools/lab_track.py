@@ -5,8 +5,10 @@
 1. The newest file in lab/setups/ (saved from the Lab's "Save this setup" button) becomes lab/lab_config.json.
 2. The dashboard page itself is opened in a headless browser, so the picks are exactly what the Lab shows:
    same weights, same minimum edges, same live lines. Nothing about the models is re-implemented here.
-3. A pick is tracked as it stood at the last check before its game started. Until then it follows the Lab
-   (a pick that stops being a bet before the start is dropped). After the start it never changes.
+3. A pick is tracked as it stood at the last check before its game started ("at close"). Until then it follows
+   the Lab (a pick that stops being a bet before the start is dropped). After the start it never changes.
+   Where a sport publishes opening lines (CFB), the same models are also judged against the opening line
+   ("at open"): that pick is logged the first time it is seen and never changes.
 4. Finished games are graded from ESPN's public scoreboard and box scores; table tennis from this repo's own
    results. One unit risked per pick, at the price shown (-110 for spreads, totals and table tennis bars).
 5. lab/picks.json is the full log; lab/track.json is the summary the dashboard reads.
@@ -42,6 +44,7 @@ ABBR = {"nhl": {"TBL": "TB", "NJD": "NJ", "SJS": "SJ", "LAK": "LA", "VEG": "VGK"
         "nfl": {"LA": "LAR", "WAS": "WSH", "JAC": "JAX", "GNB": "GB", "KAN": "KC", "NWE": "NE", "NOR": "NO", "SFO": "SF", "TAM": "TB", "LVR": "LV", "SD": "LAC", "OAK": "LV", "STL": "LAR"}}
 GRADE_AFTER_H = {"cfb": 3.5, "nfl": 3.5, "cbb": 2.5, "nhl": 3, "nflp": 3.5, "nhlp": 3, "tt": 1}
 GIVE_UP_DAYS = 10
+TRACK_START_MS = 1797426780000      # 2026-12-16 13:13 UTC, the first run: games that kicked off before it can be logged after the fact
 PROP_STAT = {"shots": ("nhl", "S"), "points": ("nhl", "PTS"), "goals": ("nhl", "G"), "saves": ("nhl", "SV"), "PP points": ("nhl", None),
              "receptions": ("receiving", "REC"), "rec yds": ("receiving", "YDS"), "rush att": ("rushing", "CAR"), "rush yds": ("rushing", "YDS")}
 
@@ -103,7 +106,7 @@ def read_page():
             pg.on("pageerror", lambda e: errs.append(str(e)[:200]))
             pg.goto("http://127.0.0.1:%d/index.html" % srv.server_address[1])
             pg.wait_for_function("window.bmLab && window.bmLab.liveAt() > 0", timeout=120000)
-            out = pg.evaluate("window.bmLab.track()")
+            out = pg.evaluate("[window.bmLab.track(), window.bmLab.track('open')]")
             b.close()
             if errs:
                 log("page errors:", errs[:3])
@@ -139,9 +142,10 @@ def teams_of(mt):
     return (m[1], m[2]) if m else ("", "")
 
 
-def collect(page, now_ms, log_picks, first_run):
+def collect(page, now_ms, log_picks, first_run=False):
     """Fold the page's current picks into the log. Returns how many were added, changed or dropped."""
     seen, added, changed = set(), 0, 0
+    var = "open" if page.get("variant") == "open" else "close"
     backfill_from = now_ms - 8 * 86400e3
     for sp in page["sports"]:
         key = sp["key"]
@@ -152,7 +156,7 @@ def collect(page, now_ms, log_picks, first_run):
             started = t <= now_ms
             # CFB rows carry the game date only, and the Lab keeps showing a game for a few days after it is played.
             # On the very first run those recent games are taken as shown, marked as added after the fact.
-            late = key == "cfb" and first_run and started and t >= backfill_from
+            late = key == "cfb" and started and backfill_from <= t < TRACK_START_MS
             if started and not late:
                 continue
             for k, c in enumerate(row["picks"]):
@@ -164,13 +168,15 @@ def collect(page, now_ms, log_picks, first_run):
                     continue
                 day = datetime.fromtimestamp(t / 1000, timezone.utc).astimezone(ET).strftime("%Y-%m-%d")
                 who = d.get("player") or ""
-                pid = "|".join([key, str(k), day, c["mt"], d["kind"], who, d.get("stat", "")])
+                pid = "|".join([key, str(k), day, c["mt"], d["kind"], who, d.get("stat", "")] + (["open"] if var == "open" else []))
                 seen.add(pid)
-                rec = dict(id=pid, sport=key, k=k, model=sp["models"][k]["label"], mode=sp["models"][k]["mode"],
+                rec = dict(id=pid, v=var, sport=key, k=k, model=sp["models"][k]["label"], mode=sp["models"][k]["mode"],
                            t=int(t), day=day, game=c["mt"], pick=c["pick"], **{x: d[x] for x in d},
                            setup=page.get("setup"), seen=page["at"], result=None, profit=None)
                 if late:
                     rec["late"] = rec["frozen"] = True
+                if var == "open":
+                    rec["frozen"] = True            # judged against the opening line once, when first seen
                 old = log_picks.get(pid)
                 if old is None:
                     rec["first"] = page["at"]
@@ -183,7 +189,7 @@ def collect(page, now_ms, log_picks, first_run):
                     log_picks[pid] = rec
     dropped = 0
     for pid, r in list(log_picks.items()):
-        if r.get("result") is not None or r.get("frozen") or r.get("late"):
+        if r.get("result") is not None or r.get("frozen") or r.get("late") or r.get("v", "close") != var:
             continue
         if r["t"] <= now_ms:
             r["frozen"] = True                      # the game has started: this is the tracked pick
@@ -379,7 +385,7 @@ def archive(store, now_ms, keep_days=21):
     for pid, r in list(store["picks"].items()):
         if r.get("result") is None or r["t"] > now_ms - keep_days * 86400e3:
             continue
-        a = agg.setdefault("%s|%d" % (r["sport"], r["k"]), dict(model=r["model"], void=0, days={}))
+        a = agg.setdefault("%s|%d|%s" % (r["sport"], r["k"], r.get("v", "close")), dict(model=r["model"], void=0, days={}))
         if r["result"] in ("W", "L", "P"):
             d = a["days"].setdefault(r["day"], [0, 0, 0, 0.0])
             d[{"W": 0, "L": 1, "P": 2}[r["result"]]] += 1
@@ -394,15 +400,15 @@ def feed(store, page):
     picks = sorted(log_picks.values(), key=lambda r: (r["t"], r["id"]))
     models = {}
     for key, a in store.get("agg", {}).items():
-        sport, k = key.split("|")
-        m = models.setdefault((sport, int(k)), dict(sport=sport, name=SPORT_NAME[sport], k=int(k), model=a["model"],
+        sport, k, v = (key.split("|") + ["close"])[:3]
+        m = models.setdefault((sport, int(k), v), dict(sport=sport, name=SPORT_NAME[sport], k=int(k), v=v, model=a["model"],
                                                     w=0, l=0, p=0, units=0.0, risked=0, pending=0, void=a.get("void", 0), days={}))
         for day, (w, l, p, u) in a["days"].items():
             m["w"] += w; m["l"] += l; m["p"] += p; m["risked"] += w + l       # noqa: E702
             m["units"] = round(m["units"] + u, 4)
             m["days"][day] = [w, l, p, u]
     for r in picks:
-        m = models.setdefault((r["sport"], r["k"]), dict(sport=r["sport"], name=SPORT_NAME[r["sport"]], k=r["k"], model=r["model"],
+        m = models.setdefault((r["sport"], r["k"], r.get("v", "close")), dict(sport=r["sport"], name=SPORT_NAME[r["sport"]], k=r["k"], v=r.get("v", "close"), model=r["model"],
                                                          w=0, l=0, p=0, units=0.0, risked=0, pending=0, void=0, days={}))
         m["model"] = r["model"]
         if r.get("result") in ("W", "L", "P"):
@@ -420,8 +426,8 @@ def feed(store, page):
     for m in models.values():
         m["days"] = [[d] + v for d, v in sorted(m["days"].items())]
         out_models.append(m)
-    out_models.sort(key=lambda m: (list(SPORT_NAME).index(m["sport"]), m["k"]))
-    keep = lambda r: dict(sport=r["sport"], k=r["k"], model=r["model"], t=r["t"], day=r["day"], game=r["game"], pick=r["pick"],  # noqa: E731
+    out_models.sort(key=lambda m: (list(SPORT_NAME).index(m["sport"]), m["k"], m["v"] != "open"))
+    keep = lambda r: dict(sport=r["sport"], k=r["k"], v=r.get("v", "close"), model=r["model"], t=r["t"], day=r["day"], game=r["game"], pick=r["pick"],  # noqa: E731
                           price=r["price"], result=r.get("result"), profit=r.get("profit"), note=r.get("note", ""), late=bool(r.get("late")))
     recent, pending = [], []
     for r in picks:
@@ -435,6 +441,7 @@ def feed(store, page):
     return dict(generated_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), setup=page.get("setup") if page else None,
                 since=min((r.get("first") or r.get("seen") or "") for r in picks)[:10] if picks else None,
                 unit_note="1 unit risked per pick at the price shown (-110 for spreads, totals and table tennis bars).",
+                has_open=sorted({m["sport"] for m in out_models if m["v"] == "open"}),
                 models=out_models, graded=trim(recent, 80), pending=trim(sorted(pending, key=lambda r: r["t"]), 100))
 
 
@@ -442,13 +449,18 @@ def main():
     os.makedirs(LAB, exist_ok=True)
     take_newest_setup()
     store = json.load(open(LOG, encoding="utf-8")) if os.path.exists(LOG) else {"v": 1, "picks": {}}
-    first_run = not store["picks"]
     now_ms = time.time() * 1000
     page = None
     try:
-        page = read_page()
-        a, c, d = collect(page, now_ms, store["picks"], first_run)
-        log("picks: %d added, %d changed, %d dropped; %d in the log" % (a, c, d, len(store["picks"])))
+        pages = read_page()
+        page = pages[0]
+        for pg in pages:
+            if not pg:
+                continue
+            pg.setdefault("live", page.get("live", {}))
+            pg.setdefault("setup", page.get("setup"))
+            a, c, d = collect(pg, now_ms, store["picks"])
+            log("picks (%s): %d added, %d changed, %d dropped; %d in the log" % (pg.get("variant", "close"), a, c, d, len(store["picks"])))
     except Exception as e:                           # noqa: BLE001
         log("could not read the page this run (%s: %s); grading only" % (type(e).__name__, str(e)[:200]))
     if "--no-grade" not in sys.argv:
