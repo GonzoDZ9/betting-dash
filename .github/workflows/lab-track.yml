@@ -7,7 +7,9 @@ on:
     - cron: '7,37 * * * *'
   push:
     branches: [main]
-    paths: ['lab/setups/**']
+    # a new saved setup, or any model publishing fresh lines or results. GitHub's own schedule above often runs hours
+    # late, so these pushes are what keep the tracker on time. (The tracker's own commits do not start it again.)
+    paths: ['lab/setups/**', 'lab/*_live*.json', 'cfb_lines.json', 'cfb_avail.json', 'cbb_dash.json', 'tt_dash.json', 'dash.json', 'cfb_dash.json']
   workflow_dispatch:
 permissions:
   contents: write
