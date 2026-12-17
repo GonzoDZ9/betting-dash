@@ -43,6 +43,9 @@ jobs:
       - name: Small copy for the Model Lab
         if: steps.fresh.outputs.skip != 'true'
         run: python tt/lab_live.py
+      - name: Rebuild the Model Lab history (tt_lab.csv)
+        if: steps.fresh.outputs.skip != 'true'
+        run: python tools/tt_lab.py
       - name: Publish
         if: steps.fresh.outputs.skip != 'true'
         run: |
@@ -51,5 +54,6 @@ jobs:
           git add tt_dash.json tt/players.json tt/track.json lab/tt_live.json lab/tt_live_*.json
           git add tt/log 2>/dev/null || true
           git add tt/graded 2>/dev/null || true
+          git add tt_lab.csv
           git commit -m "table tennis feed $(date -u +%Y-%m-%d)" || exit 0
           for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done

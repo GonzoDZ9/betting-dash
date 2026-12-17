@@ -22,12 +22,15 @@ jobs:
           # do nothing until the engine that understands --grade is in the repo
           grep -q -- '--grade' tt/tt_engine.py || { echo "engine has no results-only mode yet"; exit 0; }
           python3 tt/tt_engine.py --grade
+      - name: Rebuild the Model Lab history (tt_lab.csv)
+        run: python3 tools/tt_lab.py
       - name: Publish
         run: |
           git config user.name "tt-engine"
           git config user.email "actions@users.noreply.github.com"
           git add tt_dash.json tt/track.json
           git add tt/graded 2>/dev/null || true
+          git add tt_lab.csv
           git diff --cached --quiet && exit 0
           git commit -m "table tennis results $(date -u '+%Y-%m-%d %H:%M')"
           for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
