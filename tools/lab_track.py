@@ -73,12 +73,23 @@ def get_json(url, tries=3):
 
 
 # ------------------------------------------------------------------ setup
+def read_setup(path):
+    """A saved setup: plain JSON, or the packed form the Lab's Save button sends ("LAB1." + gzip + URL-safe base64)."""
+    txt = open(path, encoding="utf-8").read().strip()
+    if txt.startswith("LAB1."):
+        import base64
+        import gzip
+        raw = txt[5:].strip()
+        txt = gzip.decompress(base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4))).decode("utf-8")
+    return json.loads(txt)
+
+
 def take_newest_setup():
-    files = sorted(glob.glob(os.path.join(LAB, "setups", "*.json")))
+    files = sorted(f for f in glob.glob(os.path.join(LAB, "setups", "*")) if f.endswith((".json", ".lab")))
     if not files:
         return
     try:
-        new = json.load(open(files[-1], encoding="utf-8"))
+        new = read_setup(files[-1])
         assert isinstance(new.get("sports"), dict) and new.get("saved_at")
     except Exception as e:                           # noqa: BLE001
         log("newest setup file is not usable (%s): %s" % (os.path.basename(files[-1]), e))
