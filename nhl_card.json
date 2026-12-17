@@ -1,10 +1,10 @@
 {
- "built": "2026-12-17 07:29:53",
- "kind": "morning",
+ "built": "2026-12-17 17:31:38",
+ "kind": "reprice",
  "date": "2026-12-17",
- "summary": "3 bets (3.5 units), 1 top pick, 8 games (8 rated), 3 prop bets, 2 on soft Hard Rock lines, 40 tracked. 53 new entries in Bets_Ledger.",
+ "summary": "3 bets (3.0 units), 2 top picks, 9 games (9 rated), 3 prop bets, 3 on soft Hard Rock lines, 25 tracked, 1 locked from earlier (1u). 19 new entries in Bets_Ledger. 1 earlier entry changed (see Notes in Bets_Ledger). 1 earlier bet locked on the card.",
  "sources": {
-  "lines": "python 072856_morning",
+  "lines": "python 173059_reprice",
   "weights": "Python's own fits (data/ledger)",
   "ledger": "Python's own (data/ledger)",
   "edge": "Python's own (data/ledger)",
@@ -17,10 +17,10 @@
    "start_et": "2026-12-17 19:00",
    "away": "STL",
    "home": "BOS",
-   "home_p": 0.5127,
+   "home_p": 0.5188,
    "goalies": [
     "Hofer?",
-    "Swayman?"
+    "Swayman"
    ]
   },
   {
@@ -28,10 +28,10 @@
    "start_et": "2026-12-17 19:00",
    "away": "SEA",
    "home": "CBJ",
-   "home_p": 0.611,
+   "home_p": 0.6031,
    "goalies": [
     "Daccord?",
-    "Greaves?"
+    "Talbot"
    ]
   },
   {
@@ -39,9 +39,9 @@
    "start_et": "2026-12-17 19:00",
    "away": "LAK",
    "home": "PIT",
-   "home_p": 0.5792,
+   "home_p": 0.5806,
    "goalies": [
-    "Kuemper?",
+    "Kuemper",
     "Silovs?"
    ]
   },
@@ -50,10 +50,10 @@
    "start_et": "2026-12-17 19:00",
    "away": "CGY",
    "home": "TBL",
-   "home_p": 0.7235,
+   "home_p": 0.7222,
    "goalies": [
-    "Wolf?",
-    "Hildeby?"
+    "Wolf",
+    "Hildeby"
    ]
   },
   {
@@ -61,10 +61,10 @@
    "start_et": "2026-12-17 19:00",
    "away": "DET",
    "home": "WSH",
-   "home_p": 0.6577,
+   "home_p": 0.6228,
    "goalies": [
-    "Tarasov?",
-    "Thompson?"
+    "Postava",
+    "Thompson"
    ]
   },
   {
@@ -75,7 +75,7 @@
    "home_p": 0.6816,
    "goalies": [
     "Stolarz?",
-    "Hellebuyck?"
+    "Hellebuyck"
    ]
   },
   {
@@ -83,10 +83,10 @@
    "start_et": "2026-12-17 20:00",
    "away": "DAL",
    "home": "EDM",
-   "home_p": 0.472,
+   "home_p": 0.4885,
    "goalies": [
-    "Oettinger?",
-    "Levi?"
+    "DeSmith",
+    "Levi"
    ]
   },
   {
@@ -94,10 +94,21 @@
    "start_et": "2026-12-17 21:00",
    "away": "CAR",
    "home": "UTA",
-   "home_p": 0.3403,
+   "home_p": 0.3419,
    "goalies": [
-    "Kochetkov?",
-    "Vejmelka?"
+    "Bussi",
+    "Vejmelka"
+   ]
+  },
+  {
+   "gid": "2026020560",
+   "start_et": "2026-12-18 13:00",
+   "away": "CHI",
+   "home": "OTT",
+   "home_p": 0.7818,
+   "goalies": [
+    "Knight?",
+    "Ullmark?"
    ]
   }
  ],
@@ -108,32 +119,14 @@
    "kind": "SOG",
    "bet": "Cole Hutson (WSH)   Under 2.5   proj 1.9  MODEL  SOFT",
    "side": "UNDER",
-   "price": -145.0,
+   "price": -165.0,
    "book": "Hard Rock",
-   "model": 0.6454,
-   "market": 0.5541,
-   "edge": 0.0913,
-   "ev": 0.0906,
+   "model": 0.6473,
+   "market": 0.5607,
+   "edge": 0.0866,
+   "ev": 0.0396,
    "units": 2.0,
    "tier": 3,
-   "top": true,
-   "soft": true,
-   "conf": false
-  },
-  {
-   "gid": "2026020552",
-   "game": "CGY @ TBL",
-   "kind": "SOG",
-   "bet": "John Carlson (TBL)   Under 2.5   proj 2.1  MODEL  SOFT",
-   "side": "UNDER",
-   "price": -150.0,
-   "book": "Hard Rock",
-   "model": 0.6186,
-   "market": 0.5575,
-   "edge": 0.0611,
-   "ev": 0.0311,
-   "units": 1.0,
-   "tier": 2,
    "top": false,
    "soft": true,
    "conf": false
@@ -142,62 +135,40 @@
    "gid": "2026020555",
    "game": "DET @ WSH",
    "kind": "SOG",
-   "bet": "Ryan Leonard (WSH)   Under 2.5   proj 2.1  MODEL",
+   "bet": "Ryan Leonard (WSH)   Under 2.5   proj 2.1  MODEL  SOFT",
    "side": "UNDER",
-   "price": -105.0,
+   "price": -120.0,
    "book": "Hard Rock",
-   "model": 0.5737,
-   "market": 0.4797,
-   "edge": 0.094,
-   "ev": 0.12,
+   "model": 0.5876,
+   "market": 0.5101,
+   "edge": 0.0775,
+   "ev": 0.0773,
    "units": 0.5,
    "tier": 1,
-   "top": false,
-   "soft": false,
+   "top": true,
+   "soft": true,
+   "conf": false
+  },
+  {
+   "gid": "2026020558",
+   "game": "CAR @ UTA",
+   "kind": "SOG",
+   "bet": "Sean Walker (CAR)   Over 1.5   proj 2.0  MODEL  SOFT",
+   "side": "OVER",
+   "price": -105.0,
+   "book": "Hard Rock",
+   "model": 0.5498,
+   "market": 0.4754,
+   "edge": 0.0744,
+   "ev": 0.0734,
+   "units": 0.5,
+   "tier": 1,
+   "top": true,
+   "soft": true,
    "conf": false
   }
  ],
  "parlay": [
-  {
-   "gid": "2026020551",
-   "game": "STL @ BOS",
-   "kind": "PL",
-   "bet": "STL +1.5 puck line",
-   "side": "AWAY",
-   "price": -230.0,
-   "book": "Hard Rock",
-   "model": 0.6842,
-   "market": 0.6571,
-   "edge": 0.027,
-   "ev": -0.0183,
-   "units": 0.0,
-   "tier": 0,
-   "top": false,
-   "soft": false,
-   "conf": false,
-   "hit": 0.7472,
-   "similar": 178
-  },
-  {
-   "gid": "2026020554",
-   "game": "LAK @ PIT",
-   "kind": "PL",
-   "bet": "LAK +1.5 puck line",
-   "side": "AWAY",
-   "price": -250.0,
-   "book": "Hard Rock",
-   "model": 0.6724,
-   "market": 0.6667,
-   "edge": 0.0058,
-   "ev": -0.0586,
-   "units": 0.0,
-   "tier": 0,
-   "top": false,
-   "soft": false,
-   "conf": false,
-   "hit": 0.7178,
-   "similar": 202
-  },
   {
    "gid": "2026020552",
    "game": "CGY @ TBL",
@@ -206,17 +177,17 @@
    "side": "HOME",
    "price": -240.0,
    "book": "Hard Rock",
-   "model": 0.7143,
+   "model": 0.7135,
    "market": 0.668,
-   "edge": 0.0464,
-   "ev": 0.012,
+   "edge": 0.0455,
+   "ev": 0.0108,
    "units": 0.0,
    "tier": 0,
    "top": false,
    "soft": false,
    "conf": false,
-   "hit": 0.7872,
-   "similar": 47
+   "hit": 0.7917,
+   "similar": 48
   },
   {
    "gid": "2026020553",
@@ -224,39 +195,99 @@
    "kind": "ML",
    "bet": "NJD moneyline",
    "side": "HOME",
-   "price": -225.0,
+   "price": -220.0,
    "book": "Hard Rock",
-   "model": 0.681,
-   "market": 0.6556,
-   "edge": 0.0253,
-   "ev": -0.0164,
+   "model": 0.6757,
+   "market": 0.6499,
+   "edge": 0.0258,
+   "ev": -0.0172,
    "units": 0.0,
    "tier": 0,
    "top": false,
    "soft": false,
    "conf": false,
-   "hit": 0.76,
-   "similar": 75
+   "hit": 0.747,
+   "similar": 83
   },
   {
-   "gid": "2026020558",
-   "game": "CAR @ UTA",
-   "kind": "ML",
-   "bet": "CAR moneyline",
+   "gid": "2026020557",
+   "game": "DAL @ EDM",
+   "kind": "PL",
+   "bet": "DAL +1.5 puck line",
    "side": "AWAY",
-   "price": -190.0,
+   "price": -300.0,
    "book": "Hard Rock",
-   "model": 0.6742,
-   "market": 0.6301,
-   "edge": 0.0441,
-   "ev": 0.029,
+   "model": 0.7184,
+   "market": 0.6923,
+   "edge": 0.0261,
+   "ev": -0.0422,
    "units": 0.0,
    "tier": 0,
    "top": false,
    "soft": false,
    "conf": false,
-   "hit": 0.7411,
-   "similar": 112
+   "hit": 0.7327,
+   "similar": 101
+  },
+  {
+   "gid": "2026020552",
+   "game": "CGY @ TBL",
+   "kind": "PTS",
+   "bet": "Zemgus Girgensons (TBL)   Under 0.5   proj 0.4",
+   "side": "UNDER",
+   "price": -200.0,
+   "book": "Hard Rock",
+   "model": 0.6858,
+   "market": 0.625,
+   "edge": 0.0608,
+   "ev": 0.0286,
+   "units": 0.0,
+   "tier": 0,
+   "top": false,
+   "soft": false,
+   "conf": false,
+   "hit": 0.6923,
+   "similar": 1719
+  },
+  {
+   "gid": "2026020552",
+   "game": "CGY @ TBL",
+   "kind": "PTS",
+   "bet": "Simon Nemec (CGY)   Under 0.5   proj 0.4",
+   "side": "UNDER",
+   "price": -230.0,
+   "book": "Hard Rock",
+   "model": 0.6906,
+   "market": 0.653,
+   "edge": 0.0376,
+   "ev": -0.0092,
+   "units": 0.0,
+   "tier": 0,
+   "top": false,
+   "soft": false,
+   "conf": false,
+   "hit": 0.6925,
+   "similar": 1564
+  },
+  {
+   "gid": "2026020551",
+   "game": "STL @ BOS",
+   "kind": "PTS",
+   "bet": "Mason Lohrei (BOS)   Under 0.5   proj 0.4",
+   "side": "UNDER",
+   "price": -240.0,
+   "book": "Hard Rock",
+   "model": 0.6861,
+   "market": 0.66,
+   "edge": 0.0261,
+   "ev": -0.0281,
+   "units": 0.0,
+   "tier": 0,
+   "top": false,
+   "soft": false,
+   "conf": false,
+   "hit": 0.6917,
+   "similar": 1703
   },
   {
    "gid": "2026020554",
@@ -266,77 +297,17 @@
    "side": "UNDER",
    "price": -240.0,
    "book": "Hard Rock",
-   "model": 0.6864,
+   "model": 0.6819,
    "market": 0.66,
-   "edge": 0.0264,
-   "ev": -0.0276,
+   "edge": 0.0219,
+   "ev": -0.034,
    "units": 0.0,
    "tier": 0,
    "top": false,
    "soft": false,
    "conf": false,
-   "hit": 0.6931,
-   "similar": 1691
-  },
-  {
-   "gid": "2026020555",
-   "game": "DET @ WSH",
-   "kind": "PTS",
-   "bet": "Martin Fehervary (WSH)   Under 0.5   proj 0.3",
-   "side": "UNDER",
-   "price": -250.0,
-   "book": "Hard Rock",
-   "model": 0.6909,
-   "market": 0.6667,
-   "edge": 0.0242,
-   "ev": -0.0327,
-   "units": 0.0,
-   "tier": 0,
-   "top": false,
-   "soft": false,
-   "conf": false,
-   "hit": 0.6918,
-   "similar": 1554
-  },
-  {
-   "gid": "2026020557",
-   "game": "DAL @ EDM",
-   "kind": "PTS",
-   "bet": "Esa Lindell (DAL)   Under 0.5   proj 0.3",
-   "side": "UNDER",
-   "price": -275.0,
-   "book": "Hard Rock",
-   "model": 0.702,
-   "market": 0.6875,
-   "edge": 0.0145,
-   "ev": -0.0427,
-   "units": 0.0,
-   "tier": 0,
-   "top": false,
-   "soft": false,
-   "conf": false,
-   "hit": 0.703,
-   "similar": 1219
-  },
-  {
-   "gid": "2026020558",
-   "game": "CAR @ UTA",
-   "kind": "PTS",
-   "bet": "Sebastian Aho (CAR)   Under 1.5   proj 1.2",
-   "side": "UNDER",
-   "price": -250.0,
-   "book": "Hard Rock",
-   "model": 0.6699,
-   "market": 0.6667,
-   "edge": 0.0032,
-   "ev": -0.0621,
-   "units": 0.0,
-   "tier": 0,
-   "top": false,
-   "soft": false,
-   "conf": false,
-   "hit": 0.678,
-   "similar": 2118
+   "hit": 0.6882,
+   "similar": 1841
   },
   {
    "gid": "2026020557",
@@ -346,18 +317,65 @@
    "side": "UNDER",
    "price": -260.0,
    "book": "Hard Rock",
-   "model": 0.6744,
-   "market": 0.6768,
-   "edge": -0.0024,
-   "ev": -0.0662,
+   "model": 0.6919,
+   "market": 0.673,
+   "edge": 0.0188,
+   "ev": -0.042,
    "units": 0.0,
    "tier": 0,
    "top": false,
    "soft": false,
    "conf": false,
-   "hit": 0.6829,
-   "similar": 2012
+   "hit": 0.6932,
+   "similar": 1519
+  },
+  {
+   "gid": "2026020555",
+   "game": "DET @ WSH",
+   "kind": "PTS",
+   "bet": "Martin Fehervary (WSH)   Under 0.5   proj 0.3",
+   "side": "UNDER",
+   "price": -260.0,
+   "book": "Hard Rock",
+   "model": 0.6932,
+   "market": 0.6768,
+   "edge": 0.0163,
+   "ev": -0.0402,
+   "units": 0.0,
+   "tier": 0,
+   "top": false,
+   "soft": false,
+   "conf": false,
+   "hit": 0.6938,
+   "similar": 1486
+  },
+  {
+   "gid": "2026020557",
+   "game": "DAL @ EDM",
+   "kind": "PTS",
+   "bet": "Esa Lindell (DAL)   Under 0.5   proj 0.3",
+   "side": "UNDER",
+   "price": -300.0,
+   "book": "Hard Rock",
+   "model": 0.7076,
+   "market": 0.6992,
+   "edge": 0.0083,
+   "ev": -0.0566,
+   "units": 0.0,
+   "tier": 0,
+   "top": false,
+   "soft": false,
+   "conf": false,
+   "hit": 0.708,
+   "similar": 1072
   }
  ],
- "locked": []
+ "locked": [
+  {
+   "bet": "John Carlson (TBL)   Under 2.5   proj 2.1  MODEL  SOFT",
+   "kind": "SOG",
+   "units": 1.0,
+   "why": "given 7:29 AM, no longer a bet"
+  }
+ ]
 }
