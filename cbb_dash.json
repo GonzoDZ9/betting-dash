@@ -1,7 +1,7 @@
 {
  "sport": "CBB",
  "date": "2026-12-20",
- "generated_at": "2026-12-20T17:50:32Z",
+ "generated_at": "2026-12-20T21:35:44Z",
  "card": [
   {
    "game_id": 376056,
@@ -540,17 +540,17 @@
    "market": "ML",
    "side": "home",
    "line": null,
-   "price": -525.0,
+   "price": -400.0,
    "book": "Hard Rock",
-   "prob": 0.823,
-   "ev": -0.02,
+   "prob": 0.791,
+   "ev": -0.012,
    "units": 0.0,
    "top_play": false,
    "soft": false,
    "model_margin": 8.0,
    "model_total": 170.657,
-   "mkt_spread": -9.5,
-   "mkt_total": 168.5,
+   "mkt_spread": -8.5,
+   "mkt_total": 169.5,
    "bet": false
   },
   {
@@ -592,9 +592,9 @@
    "top_play": false,
    "soft": false,
    "model_margin": 7.556,
-   "model_total": 151.698,
+   "model_total": 151.699,
    "mkt_spread": -10.5,
-   "mkt_total": 150.0,
+   "mkt_total": 149.5,
    "bet": false
   },
   {
@@ -614,7 +614,7 @@
    "top_play": false,
    "soft": false,
    "model_margin": -6.794,
-   "model_total": 141.981,
+   "model_total": 141.982,
    "mkt_spread": 9.5,
    "mkt_total": 144.5,
    "bet": false
@@ -635,7 +635,7 @@
    "units": 0.0,
    "top_play": false,
    "soft": false,
-   "model_margin": 9.915,
+   "model_margin": 9.914,
    "model_total": 142.524,
    "mkt_spread": -13.5,
    "mkt_total": 140.5,
