@@ -456,6 +456,41 @@ def feed(store, page):
                 models=out_models, graded=trim(recent, 80), pending=trim(sorted(pending, key=lambda r: r["t"]), 100))
 
 
+def write_days(store):
+    """lab/days/<day>.json: every at-close Lab pick of that Eastern day with its result, for the dashboard's "My picks".
+
+    The feed (track.json) only lists the newest picks of each sport, and the log drops picks after three weeks, so a
+    pick someone tracked with the + button needs a place where its result stays. One small file per day; a day's file
+    is rewritten only while its picks are still in the log, and is left alone afterwards.
+    Entry key: "<lab sport>|<model number>|<matchup or player>", the same parts the page builds its key from.
+    """
+    days = {}
+    for r in store["picks"].values():
+        if r.get("v", "close") != "close":
+            continue
+        days.setdefault(r["day"], {})["%s|%d|%s" % (r["sport"], r["k"], r["game"])] = dict(
+            r=r.get("result"), u=r.get("profit"), p=r["pick"], pr=r.get("price"), n=r.get("note", ""), t=r["t"], m=r["model"])
+    out_dir, n = os.path.join(LAB, "days"), 0
+    os.makedirs(out_dir, exist_ok=True)
+    for day, picks in days.items():
+        path = os.path.join(out_dir, day + ".json")
+        body = json.dumps(dict(day=day, picks=dict(sorted(picks.items()))), separators=(",", ":"), ensure_ascii=False)
+        old = open(path, encoding="utf-8").read() if os.path.exists(path) else None
+        if old is not None:
+            # keep results already written for picks that have since left the log
+            try:
+                kept = json.loads(old).get("picks", {})
+                merged = dict(kept); merged.update(picks)
+                body = json.dumps(dict(day=day, picks=dict(sorted(merged.items()))), separators=(",", ":"), ensure_ascii=False)
+            except ValueError:
+                pass
+        if body != old:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(body)
+            n += 1
+    return n
+
+
 def main():
     os.makedirs(LAB, exist_ok=True)
     take_newest_setup()
@@ -477,6 +512,7 @@ def main():
     if "--no-grade" not in sys.argv:
         log("graded this run:", grade(store["picks"], now_ms))
     store["updated"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    log("day files written:", write_days(store))      # before archiving, so no result is lost
     archive(store, now_ms)
     json.dump(store, open(LOG, "w", encoding="utf-8"), separators=(",", ":"))
     json.dump(feed(store, page), open(FEED, "w", encoding="utf-8"), separators=(",", ":"))
