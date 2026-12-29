@@ -739,6 +739,14 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); }
       </div>
     </div>
 
+    <div class="card" style="margin-top: var(--cds-gap-md)" id="clv-card">
+      <h3 id="clv-title">Closing-line value by bucket</h3>
+      <p class="note" id="clv-note"></p>
+      <div class="tp-seg" id="clv-sport" role="group" aria-label="Model to show"><button data-sp="NHL">NHL</button><button data-sp="NFL">NFL</button><button data-sp="CFB">CFB</button></div>
+      <div class="tiles" id="clv-tiles"></div>
+      <div class="empty" id="clv-empty" hidden>No graded bets for this model in this window.</div>
+    </div>
+
     <div class="card" style="margin-top: var(--cds-gap-md)" id="cards-now-card">
       <h3>On the cards right now</h3>
       <p class="note">Each model's current slate. Open a sport's tab for the full card.</p>
@@ -1835,6 +1843,52 @@ const foldModelCards = (host) => {
     card.replaceWith(det);
   }
 };
+// ---------- CLV by bucket (Dec 29 2026) ----------
+// One model's graded bets, at the stakes on the card, grouped by how the price or number taken compared with the close.
+// NHL and NFL: clv = price taken x the closing no-vig chance - 1 (0 = the fair closing price; a bet at exactly the closing
+// price scores about -4.5%, the vig). CFB: clv = points the number taken beat the closing line by. The first test that
+// passes names the bucket; a bet with no closing line on file goes in the last one.
+const CLV_KEY = 'bm.clvSport.v1', CLV_SPORTS = ['NHL', 'NFL', 'CFB']; let clvSport = 'NHL';
+try { const v = localStorage.getItem(CLV_KEY); if (CLV_SPORTS.includes(v)) clvSport = v; } catch (e) { /* storage unavailable */ }
+const CLV_BUCKETS = {
+  price: [['Beat the fair close', (c) => c > 0], ['Beat the closing price', (c) => c > -0.045], ['About the closing price', (c) => c > -0.08], ['Worse than the close', () => true]],
+  points: [['Beat the close by 1+ pts', (c) => c >= 1], ['Within 1 pt of the close', (c) => c > -1], ['Worse than the close by 1+ pts', () => true]],
+};
+const CLV_NOTE = {
+  price: 'CLV = the price you took × the closing no-vig chance\u00a0−\u00a01. Beat the fair close: above 0. Beat the closing price: −4.5% to 0 (a bet at exactly the closing price scores about −4.5%, the vig). About the closing price: −8% to −4.5%. Worse than the close: below −8%. Bets on the card only, at the stakes shown there.',
+  points: 'CLV = points your number beat the closing line by. Bets on the card only, at the stakes shown there. Weeks with no closing line on file (weeks 1 to 6, moneylines) are under No closing line.',
+};
+const clvRows = (picks, sport, keep) => {
+  const defs = CLV_BUCKETS[sport === 'CFB' ? 'points' : 'price'];
+  const rows = [...defs.map((d) => d[0]), 'No closing line'].map((label) => ({ label, n: 0, w: 0, l: 0, p: 0, risked: 0, profit: 0 }));
+  for (const r of picks) {
+    if (r.sport !== sport || r.bet === '' || r.view === 'open' || !(r.result === 'W' || r.result === 'L' || r.result === 'P') || !keep(r.date)) continue;
+    const has = !(r.clv === null || r.clv === undefined || r.clv === '') && !isNaN(Number(r.clv)), c = Number(r.clv);
+    const b = rows[has ? defs.findIndex((d) => d[1](c)) : defs.length];
+    b.n += 1; b[r.result.toLowerCase()] += 1; b.profit += Number(r.profit || 0); if (r.result !== 'P') b.risked += Number(r.units || 0);
+  }
+  return rows;
+};
+const drawClv = (win, picks) => {
+  const card = document.getElementById('clv-card'); if (!card) return;
+  const data = picks && picks.status === 'ok' && Array.isArray(picks.data) ? picks.data : [];
+  const rows = clvRows(data, clvSport, winKeep(win)), n = rows.reduce((a, r) => a + r.n, 0);
+  document.getElementById('clv-title').textContent = 'Closing-line value by bucket · ' + WIN_LABEL[win].toLowerCase();
+  document.getElementById('clv-note').textContent = CLV_NOTE[clvSport === 'CFB' ? 'points' : 'price'];
+  document.querySelectorAll('#clv-sport button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sp === clvSport)));
+  document.getElementById('clv-empty').hidden = n > 0;
+  document.getElementById('clv-tiles').replaceChildren(...(n ? rows : []).map((r) => {
+    const t = tile(r.label, r.n ? fU(r.profit) : '—', r.n ? `${r.w}-${r.l}-${r.p} · ROI ${fPs(r.risked ? r.profit / r.risked : null)} · ${r.n} bet${r.n === 1 ? '' : 's'}` : 'No bets', r.n ? signCls(Math.round(r.profit * 10) / 10) : '');
+    if (r.label === 'No closing line') t.style.opacity = '.7';
+    return t;
+  }));
+};
+document.getElementById('clv-sport').addEventListener('click', (ev) => {
+  const b = ev.target.closest('button[data-sp]'); if (!b) return;
+  clvSport = b.dataset.sp; try { localStorage.setItem(CLV_KEY, clvSport); } catch (e) { /* storage unavailable */ }
+  drawClv(window.bmWin, dash.data('picks'));
+});
+window.bmClv = { rows: clvRows, sport: () => clvSport };
 const drawOverview = () => {
   const win = window.bmWin;
   const sum = dash.data('summary_by_sport'), cum = dash.data('cum_by_date'), info = dash.data('card_info'), cards = dash.data('cards'), parl = dash.data('parlays'), picks = dash.data('picks');
@@ -1866,6 +1920,7 @@ const drawOverview = () => {
           (() => { const t = tile('All Labs', n2 ? fU(sum2.u) : '—', `${sum2.w}-${sum2.l}-${sum2.p} · ROI ${fPs(n2 ? sum2.u / n2 : null)}${wait(sum2.pend)}`, n2 ? signCls(sum2.u) : ''); t.classList.add('lab-tile'); return t; })());
       }
     }
+    drawClv(win, picks);
     const pgaRec = window.bmPGA.feed() ? [window.bmPGA.record(window.bmPGA.feed(), winKeep(win))] : [];
     fillTable(document.getElementById('ov-table'), [...rows, ...pgaRec, ...ttRec(win), ...(window.bmCfbOpenRec ? window.bmCfbOpenRec(win, winKeep(win)) : []), ...(window.bmLabRec ? window.bmLabRec.rec(win, winKeep(win)) : []), myPicksRecord(win)], [
       { f: 'sport', fmt: (v) => v === 'ALL' ? 'All models' : v === 'MINE' ? 'My picks' : v === 'PGA' ? 'PGA (golf)' : v === 'TT' ? 'Table Tennis (bar ' + (ttApi() ? ttApi().bar() : '') + ')' : v }, { f: 'record', fmt: (v, r) => r.sport === 'TT' ? String(v).replace(/-0$/, '') : esc(v) }, { f: 'win_pct', fmt: fP, cls: 'num' }, { f: 'risked', fmt: (v) => fN(v) + 'u', cls: 'num' },
