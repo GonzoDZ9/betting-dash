@@ -1,7 +1,7 @@
 {
  "sport": "CBB",
  "date": "2027-01-01",
- "generated_at": "2027-01-01T16:45:56Z",
+ "generated_at": "2027-01-01T22:44:59Z",
  "card": [
   {
    "game_id": 376290,
@@ -276,17 +276,17 @@
    "market": "ML",
    "side": "away",
    "line": null,
-   "price": -475.0,
+   "price": -550.0,
    "book": "Hard Rock",
-   "prob": 0.786,
-   "ev": -0.048,
+   "prob": 0.794,
+   "ev": -0.062,
    "units": 0.0,
    "top_play": false,
    "soft": false,
    "model_margin": -5.779,
    "model_total": 139.97,
-   "mkt_spread": 9.0,
-   "mkt_total": 139.5,
+   "mkt_spread": 9.5,
+   "mkt_total": 138.5,
    "bet": false
   }
  ],
