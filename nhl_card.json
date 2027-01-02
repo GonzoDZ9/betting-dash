@@ -1,10 +1,10 @@
 {
- "built": "2027-01-02 05:52:53",
- "kind": "morning",
+ "built": "2027-01-02 11:31:43",
+ "kind": "reprice",
  "date": "2027-01-02",
- "summary": "7 bets (4.0 units), 0 top picks, 14 games (14 rated), 7 prop bets, 7 on soft Hard Rock lines, 130 tracked. 147 new entries in Bets_Ledger.",
+ "summary": "14 bets (11.0 units), 3 top picks, 14 games (14 rated), 14 prop bets, 14 on soft Hard Rock lines, 134 tracked, 5 locked from earlier (2.5u). 44 new entries in Bets_Ledger. 6 earlier entries changed (see Notes in Bets_Ledger), 1 tracked line now locked in as bets. 5 earlier bets locked on the card.",
  "sources": {
-  "lines": "python 055155_morning",
+  "lines": "python 113105_reprice",
   "weights": "Python's own fits (data/ledger)",
   "ledger": "Python's own (data/ledger)",
   "edge": "Python's own (data/ledger)",
@@ -20,7 +20,7 @@
    "home_p": 0.4917,
    "goalies": [
     "Fowler?",
-    "Markstrom?"
+    "Markstrom"
    ]
   },
   {
@@ -31,7 +31,7 @@
    "home_p": 0.5191,
    "goalies": [
     "Levi?",
-    "Postava?"
+    "Postava"
    ]
   },
   {
@@ -39,10 +39,10 @@
    "start_et": "2027-01-02 19:00",
    "away": "NSH",
    "home": "CAR",
-   "home_p": 0.8125,
+   "home_p": 0.8135,
    "goalies": [
-    "Saros?",
-    "Kochetkov?"
+    "Saros",
+    "Kochetkov"
    ]
   },
   {
@@ -52,8 +52,8 @@
    "home": "CBJ",
    "home_p": 0.5379,
    "goalies": [
-    "DiPietro?",
-    "Greaves?"
+    "DiPietro",
+    "Greaves"
    ]
   },
   {
@@ -64,7 +64,7 @@
    "home_p": 0.5224,
    "goalies": [
     "Hofer?",
-    "Gustavsson?"
+    "Gustavsson"
    ]
   },
   {
@@ -75,7 +75,7 @@
    "home_p": 0.4174,
    "goalies": [
     "Stolarz?",
-    "Askarov?"
+    "Askarov"
    ]
   },
   {
@@ -83,10 +83,10 @@
    "start_et": "2027-01-02 19:00",
    "away": "BUF",
    "home": "TBL",
-   "home_p": 0.5519,
+   "home_p": 0.542,
    "goalies": [
-    "Ellis?",
-    "Vasilevskiy?"
+    "Lyon",
+    "Vasilevskiy"
    ]
   },
   {
@@ -94,10 +94,10 @@
    "start_et": "2027-01-02 19:00",
    "away": "CGY",
    "home": "WPG",
-   "home_p": 0.556,
+   "home_p": 0.5853,
    "goalies": [
     "Wolf?",
-    "Skinner?"
+    "Daws"
    ]
   },
   {
@@ -107,8 +107,8 @@
    "home": "WSH",
    "home_p": 0.5737,
    "goalies": [
-    "Ullmark?",
-    "Thompson?"
+    "Ullmark",
+    "Thompson"
    ]
   },
   {
@@ -118,7 +118,7 @@
    "home": "DAL",
    "home_p": 0.7257,
    "goalies": [
-    "Knight?",
+    "Knight",
     "DeSmith?"
    ]
   },
@@ -129,7 +129,7 @@
    "home": "LAK",
    "home_p": 0.5545,
    "goalies": [
-    "Allen?",
+    "Allen",
     "Forsberg?"
    ]
   },
@@ -140,8 +140,8 @@
    "home": "SEA",
    "home_p": 0.4597,
    "goalies": [
-    "Sorokin?",
-    "Grubauer?"
+    "Sorokin",
+    "Grubauer"
    ]
   },
   {
@@ -169,6 +169,168 @@
  ],
  "bets": [
   {
+   "gid": "2026020661",
+   "game": "STL @ MIN",
+   "kind": "SOG",
+   "bet": "Ryan Hartman (MIN)   Over 1.5   proj 2.3  MODEL  SOFT",
+   "side": "OVER",
+   "price": 110.0,
+   "book": "Hard Rock",
+   "model": 0.5565,
+   "market": 0.4459,
+   "edge": 0.1107,
+   "ev": 0.1687,
+   "units": 0.5,
+   "tier": 1,
+   "top": false,
+   "soft": true,
+   "conf": false
+  },
+  {
+   "gid": "2026020661",
+   "game": "STL @ MIN",
+   "kind": "PTS",
+   "bet": "Michael McCarron (MIN)   Under 0.5   proj 0.3  SOFT",
+   "side": "UNDER",
+   "price": -220.0,
+   "book": "Hard Rock",
+   "model": 0.7388,
+   "market": 0.6413,
+   "edge": 0.0976,
+   "ev": 0.0747,
+   "units": 0.5,
+   "tier": 1,
+   "top": true,
+   "soft": true,
+   "conf": false
+  },
+  {
+   "gid": "2026020662",
+   "game": "CGY @ WPG",
+   "kind": "SOG",
+   "bet": "Morgan Barron (WPG)   Under 2.5   proj 2.1  MODEL  SOFT",
+   "side": "UNDER",
+   "price": -125.0,
+   "book": "Hard Rock",
+   "model": 0.6176,
+   "market": 0.5203,
+   "edge": 0.0973,
+   "ev": 0.1117,
+   "units": 1.0,
+   "tier": 2,
+   "top": true,
+   "soft": true,
+   "conf": false
+  },
+  {
+   "gid": "2026020660",
+   "game": "BOS @ CBJ",
+   "kind": "SOG",
+   "bet": "Morgan Geekie (BOS)   Under 2.5   proj 2.0  MODEL  SOFT",
+   "side": "UNDER",
+   "price": -140.0,
+   "book": "Hard Rock",
+   "model": 0.6327,
+   "market": 0.5446,
+   "edge": 0.0882,
+   "ev": 0.0847,
+   "units": 2.0,
+   "tier": 3,
+   "top": true,
+   "soft": true,
+   "conf": false
+  },
+  {
+   "gid": "2026020658",
+   "game": "OTT @ WSH",
+   "kind": "SAVES",
+   "bet": "Logan Thompson (WSH)   Under 22.5   proj 20.1  SOFT",
+   "side": "UNDER",
+   "price": -105.0,
+   "book": "Hard Rock",
+   "model": 0.5588,
+   "market": 0.4754,
+   "edge": 0.0834,
+   "ev": 0.091,
+   "units": 0.5,
+   "tier": 1,
+   "top": false,
+   "soft": true,
+   "conf": false
+  },
+  {
+   "gid": "2026020658",
+   "game": "OTT @ WSH",
+   "kind": "SOG",
+   "bet": "Tim St\u00fctzle (OTT)   Under 2.5   proj 2.0  MODEL  SOFT",
+   "side": "UNDER",
+   "price": -145.0,
+   "book": "Hard Rock",
+   "model": 0.6315,
+   "market": 0.5541,
+   "edge": 0.0774,
+   "ev": 0.0671,
+   "units": 2.0,
+   "tier": 3,
+   "top": false,
+   "soft": true,
+   "conf": false
+  },
+  {
+   "gid": "2026020661",
+   "game": "STL @ MIN",
+   "kind": "SOG",
+   "bet": "Jimmy Snuggerud (STL)   Under 2.5   proj 2.5  MODEL  SOFT",
+   "side": "UNDER",
+   "price": -110.0,
+   "book": "Hard Rock",
+   "model": 0.5504,
+   "market": 0.4731,
+   "edge": 0.0773,
+   "ev": 0.0508,
+   "units": 0.5,
+   "tier": 1,
+   "top": false,
+   "soft": true,
+   "conf": false
+  },
+  {
+   "gid": "2026020664",
+   "game": "CHI @ DAL",
+   "kind": "PTS",
+   "bet": "Colin Blackwell (DAL)   Under 0.5   proj 0.3  SOFT",
+   "side": "UNDER",
+   "price": -210.0,
+   "book": "Hard Rock",
+   "model": 0.7046,
+   "market": 0.6334,
+   "edge": 0.0713,
+   "ev": 0.0402,
+   "units": 0.5,
+   "tier": 1,
+   "top": false,
+   "soft": true,
+   "conf": false
+  },
+  {
+   "gid": "2026020663",
+   "game": "TOR @ SJS",
+   "kind": "PTS",
+   "bet": "Teddy Blueger (TOR)   Under 0.5   proj 0.3  SOFT",
+   "side": "UNDER",
+   "price": -210.0,
+   "book": "Hard Rock",
+   "model": 0.708,
+   "market": 0.6379,
+   "edge": 0.0701,
+   "ev": 0.0451,
+   "units": 0.5,
+   "tier": 1,
+   "top": false,
+   "soft": true,
+   "conf": false
+  },
+  {
    "gid": "2026020663",
    "game": "TOR @ SJS",
    "kind": "PTS",
@@ -176,10 +338,28 @@
    "side": "UNDER",
    "price": -145.0,
    "book": "Hard Rock",
-   "model": 0.6201,
+   "model": 0.6186,
    "market": 0.5541,
-   "edge": 0.066,
-   "ev": 0.0478,
+   "edge": 0.0645,
+   "ev": 0.0452,
+   "units": 0.5,
+   "tier": 1,
+   "top": false,
+   "soft": true,
+   "conf": false
+  },
+  {
+   "gid": "2026020662",
+   "game": "CGY @ WPG",
+   "kind": "PTS",
+   "bet": "Morgan Barron (WPG)   Under 0.5   proj 0.6  SOFT",
+   "side": "UNDER",
+   "price": -125.0,
+   "book": "Hard Rock",
+   "model": 0.5782,
+   "market": 0.5147,
+   "edge": 0.0634,
+   "ev": 0.0407,
    "units": 0.5,
    "tier": 1,
    "top": false,
@@ -194,66 +374,12 @@
    "side": "UNDER",
    "price": -160.0,
    "book": "Hard Rock",
-   "model": 0.638,
+   "model": 0.6374,
    "market": 0.5752,
-   "edge": 0.0628,
-   "ev": 0.0367,
+   "edge": 0.0623,
+   "ev": 0.0359,
    "units": 1.0,
    "tier": 2,
-   "top": false,
-   "soft": true,
-   "conf": false
-  },
-  {
-   "gid": "2026020660",
-   "game": "BOS @ CBJ",
-   "kind": "PTS",
-   "bet": "Matthew Knies (CBJ)   Over 0.5   proj 0.9  SOFT",
-   "side": "OVER",
-   "price": -120.0,
-   "book": "Hard Rock",
-   "model": 0.5713,
-   "market": 0.5101,
-   "edge": 0.0612,
-   "ev": 0.0474,
-   "units": 0.5,
-   "tier": 1,
-   "top": false,
-   "soft": true,
-   "conf": false
-  },
-  {
-   "gid": "2026020668",
-   "game": "NYI @ SEA",
-   "kind": "PTS",
-   "bet": "Tony DeAngelo (NYI)   Under 0.5   proj 0.4  SOFT",
-   "side": "UNDER",
-   "price": -165.0,
-   "book": "Hard Rock",
-   "model": 0.6438,
-   "market": 0.5835,
-   "edge": 0.0603,
-   "ev": 0.034,
-   "units": 0.5,
-   "tier": 1,
-   "top": false,
-   "soft": true,
-   "conf": false
-  },
-  {
-   "gid": "2026020659",
-   "game": "NSH @ CAR",
-   "kind": "SOG",
-   "bet": "Roman Josi (NSH)   Under 2.5   proj 2.5  MODEL  SOFT",
-   "side": "UNDER",
-   "price": -120.0,
-   "book": "Hard Rock",
-   "model": 0.5703,
-   "market": 0.5101,
-   "edge": 0.0602,
-   "ev": 0.0455,
-   "units": 0.5,
-   "tier": 1,
    "top": false,
    "soft": true,
    "conf": false
@@ -262,14 +388,14 @@
    "gid": "2026020661",
    "game": "STL @ MIN",
    "kind": "PTS",
-   "bet": "Maxim Shabanov (MIN)   Under 0.5   proj 0.5  SOFT",
+   "bet": "Danila Yurov (MIN)   Under 0.5   proj 0.5  SOFT",
    "side": "UNDER",
-   "price": -120.0,
+   "price": -160.0,
    "book": "Hard Rock",
-   "model": 0.5624,
-   "market": 0.5101,
-   "edge": 0.0522,
-   "ev": 0.031,
+   "model": 0.6367,
+   "market": 0.5752,
+   "edge": 0.0615,
+   "ev": 0.0346,
    "units": 0.5,
    "tier": 1,
    "top": false,
@@ -277,17 +403,17 @@
    "conf": false
   },
   {
-   "gid": "2026020663",
-   "game": "TOR @ SJS",
-   "kind": "PTS",
-   "bet": "Easton Cowan (TOR)   Under 0.5   proj 0.5  SOFT",
+   "gid": "2026020655",
+   "game": "EDM @ DET",
+   "kind": "SOG",
+   "bet": "Alex DeBrincat (DET)   Under 3.5   proj 3.1  MODEL  SOFT",
    "side": "UNDER",
-   "price": -110.0,
+   "price": -125.0,
    "book": "Hard Rock",
-   "model": 0.5402,
-   "market": 0.4899,
-   "edge": 0.0504,
-   "ev": 0.0313,
+   "model": 0.5727,
+   "market": 0.5147,
+   "edge": 0.058,
+   "ev": 0.0309,
    "units": 0.5,
    "tier": 1,
    "top": false,
@@ -302,59 +428,19 @@
    "kind": "PL",
    "bet": "MTL +1.5 puck line",
    "side": "AWAY",
-   "price": -230.0,
+   "price": -210.0,
    "book": "Hard Rock",
-   "model": 0.6952,
-   "market": 0.6571,
-   "edge": 0.038,
-   "ev": -0.0026,
+   "model": 0.6863,
+   "market": 0.6379,
+   "edge": 0.0485,
+   "ev": 0.0131,
    "units": 0.0,
    "tier": 0,
    "top": false,
    "soft": false,
    "conf": false,
-   "hit": 0.7529,
-   "similar": 170
-  },
-  {
-   "gid": "2026020657",
-   "game": "BUF @ TBL",
-   "kind": "PL",
-   "bet": "BUF +1.5 puck line",
-   "side": "AWAY",
-   "price": -250.0,
-   "book": "Hard Rock",
-   "model": 0.6838,
-   "market": 0.6667,
-   "edge": 0.0172,
-   "ev": -0.0427,
-   "units": 0.0,
-   "tier": 0,
-   "top": false,
-   "soft": false,
-   "conf": false,
-   "hit": 0.7476,
-   "similar": 210
-  },
-  {
-   "gid": "2026020658",
-   "game": "OTT @ WSH",
-   "kind": "PL",
-   "bet": "OTT +1.5 puck line",
-   "side": "AWAY",
-   "price": -230.0,
-   "book": "Hard Rock",
-   "model": 0.6709,
-   "market": 0.6571,
-   "edge": 0.0138,
-   "ev": -0.0374,
-   "units": 0.0,
-   "tier": 0,
-   "top": false,
-   "soft": false,
-   "conf": false,
-   "hit": 0.7131,
-   "similar": 237
+   "hit": 0.7451,
+   "similar": 204
   },
   {
    "gid": "2026020664",
@@ -362,19 +448,19 @@
    "kind": "ML",
    "bet": "DAL moneyline",
    "side": "HOME",
-   "price": -275.0,
+   "price": -260.0,
    "book": "Hard Rock",
-   "model": 0.7251,
-   "market": 0.6875,
-   "edge": 0.0376,
-   "ev": -0.0113,
+   "model": 0.7161,
+   "market": 0.6806,
+   "edge": 0.0355,
+   "ev": -0.0085,
    "units": 0.0,
    "tier": 0,
    "top": false,
-   "soft": true,
+   "soft": false,
    "conf": false,
-   "hit": 0.7959,
-   "similar": 49
+   "hit": 0.8,
+   "similar": 55
   },
   {
    "gid": "2026020666",
@@ -384,10 +470,10 @@
    "side": "HOME",
    "price": -325.0,
    "book": "Hard Rock",
-   "model": 0.7351,
+   "model": 0.7354,
    "market": 0.728,
-   "edge": 0.0071,
-   "ev": -0.0388,
+   "edge": 0.0074,
+   "ev": -0.0384,
    "units": 0.0,
    "tier": 0,
    "top": false,
@@ -397,44 +483,104 @@
    "similar": 42
   },
   {
-   "gid": "2026020655",
-   "game": "EDM @ DET",
+   "gid": "2026020661",
+   "game": "STL @ MIN",
    "kind": "PTS",
-   "bet": "Michael Brandsegg-Nygard (DET)   Under 0.5   proj 0.3",
+   "bet": "Michael McCarron (MIN)   Under 0.5   proj 0.3  SOFT",
+   "side": "UNDER",
+   "price": -220.0,
+   "book": "Hard Rock",
+   "model": 0.7388,
+   "market": 0.6413,
+   "edge": 0.0976,
+   "ev": 0.0747,
+   "units": 0.5,
+   "tier": 1,
+   "top": true,
+   "soft": true,
+   "conf": false,
+   "hit": 0.7344,
+   "similar": 674
+  },
+  {
+   "gid": "2026020664",
+   "game": "CHI @ DAL",
+   "kind": "PTS",
+   "bet": "Colin Blackwell (DAL)   Under 0.5   proj 0.3  SOFT",
    "side": "UNDER",
    "price": -210.0,
    "book": "Hard Rock",
-   "model": 0.6674,
+   "model": 0.7046,
    "market": 0.6334,
-   "edge": 0.034,
-   "ev": -0.0149,
-   "units": 0.0,
-   "tier": 0,
+   "edge": 0.0713,
+   "ev": 0.0402,
+   "units": 0.5,
+   "tier": 1,
    "top": false,
-   "soft": false,
+   "soft": true,
    "conf": false,
-   "hit": 0.6773,
-   "similar": 2792
+   "hit": 0.7013,
+   "similar": 1520
   },
   {
-   "gid": "2026020655",
-   "game": "EDM @ DET",
+   "gid": "2026020663",
+   "game": "TOR @ SJS",
    "kind": "PTS",
-   "bet": "Ryan Shea (EDM)   Under 0.5   proj 0.4",
+   "bet": "Teddy Blueger (TOR)   Under 0.5   proj 0.3  SOFT",
    "side": "UNDER",
-   "price": -230.0,
+   "price": -210.0,
    "book": "Hard Rock",
-   "model": 0.6769,
-   "market": 0.653,
-   "edge": 0.0239,
-   "ev": -0.0288,
+   "model": 0.708,
+   "market": 0.6379,
+   "edge": 0.0701,
+   "ev": 0.0451,
+   "units": 0.5,
+   "tier": 1,
+   "top": false,
+   "soft": true,
+   "conf": false,
+   "hit": 0.7015,
+   "similar": 1424
+  },
+  {
+   "gid": "2026020659",
+   "game": "NSH @ CAR",
+   "kind": "PTS",
+   "bet": "Jalen Chatfield (CAR)   Under 0.5   proj 0.4",
+   "side": "UNDER",
+   "price": -210.0,
+   "book": "Hard Rock",
+   "model": 0.6868,
+   "market": 0.6287,
+   "edge": 0.0581,
+   "ev": 0.0139,
    "units": 0.0,
    "tier": 0,
    "top": false,
    "soft": false,
    "conf": false,
-   "hit": 0.6836,
-   "similar": 2519
+   "hit": 0.6911,
+   "similar": 2159
+  },
+  {
+   "gid": "2026020666",
+   "game": "VAN @ UTA",
+   "kind": "PTS",
+   "bet": "Yegor Borikov (UTA)   Under 0.5   proj 0.3",
+   "side": "UNDER",
+   "price": -210.0,
+   "book": "Hard Rock",
+   "model": 0.6847,
+   "market": 0.6334,
+   "edge": 0.0513,
+   "ev": 0.0107,
+   "units": 0.0,
+   "tier": 0,
+   "top": false,
+   "soft": false,
+   "conf": false,
+   "hit": 0.6905,
+   "similar": 2252
   },
   {
    "gid": "2026020667",
@@ -442,19 +588,19 @@
    "kind": "PTS",
    "bet": "Noah Hanifin (VGK)   Under 0.5   proj 0.3",
    "side": "UNDER",
-   "price": -220.0,
+   "price": -210.0,
    "book": "Hard Rock",
-   "model": 0.6712,
-   "market": 0.6413,
-   "edge": 0.0299,
-   "ev": -0.0237,
+   "model": 0.6775,
+   "market": 0.6379,
+   "edge": 0.0396,
+   "ev": 0.0001,
    "units": 0.0,
    "tier": 0,
    "top": false,
    "soft": false,
    "conf": false,
-   "hit": 0.6806,
-   "similar": 2671
+   "hit": 0.6836,
+   "similar": 2503
   },
   {
    "gid": "2026020658",
@@ -464,38 +610,49 @@
    "side": "UNDER",
    "price": -300.0,
    "book": "Hard Rock",
-   "model": 0.7151,
-   "market": 0.7059,
-   "edge": 0.0092,
-   "ev": -0.0465,
+   "model": 0.7115,
+   "market": 0.6992,
+   "edge": 0.0122,
+   "ev": -0.0514,
    "units": 0.0,
    "tier": 0,
    "top": false,
    "soft": false,
    "conf": false,
-   "hit": 0.7176,
-   "similar": 1204
-  },
-  {
-   "gid": "2026020661",
-   "game": "STL @ MIN",
-   "kind": "PTS",
-   "bet": "Quinn Hughes (MIN)   Under 1.5   proj 1.1",
-   "side": "UNDER",
-   "price": -275.0,
-   "book": "Hard Rock",
-   "model": 0.6684,
-   "market": 0.6802,
-   "edge": -0.0118,
-   "ev": -0.0886,
-   "units": 0.0,
-   "tier": 0,
-   "top": false,
-   "soft": false,
-   "conf": false,
-   "hit": 0.6785,
-   "similar": 2756
+   "hit": 0.7094,
+   "similar": 1311
   }
  ],
- "locked": []
+ "locked": [
+  {
+   "bet": "Matthew Knies (CBJ)   Over 0.5   proj 0.9  SOFT",
+   "kind": "PTS",
+   "units": 0.5,
+   "why": "given 5:52 AM, no longer a bet"
+  },
+  {
+   "bet": "Tony DeAngelo (NYI)   Under 0.5   proj 0.4  SOFT",
+   "kind": "PTS",
+   "units": 0.5,
+   "why": "given 5:52 AM, no longer a bet"
+  },
+  {
+   "bet": "Roman Josi (NSH)   Under 2.5   proj 2.5  MODEL  SOFT",
+   "kind": "SOG",
+   "units": 0.5,
+   "why": "given 5:52 AM, no longer a bet"
+  },
+  {
+   "bet": "Maxim Shabanov (MIN)   Under 0.5   proj 0.5  SOFT",
+   "kind": "PTS",
+   "units": 0.5,
+   "why": "given 5:52 AM, no longer a bet"
+  },
+  {
+   "bet": "Easton Cowan (TOR)   Under 0.5   proj 0.5  SOFT",
+   "kind": "PTS",
+   "units": 0.5,
+   "why": "given 5:52 AM, no longer a bet"
+  }
+ ]
 }
